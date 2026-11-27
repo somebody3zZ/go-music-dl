@@ -37,7 +37,6 @@ type desktopApp struct {
 	callbackRegistered      bool
 	storagePermissionOnce   bool
 	androidWebViewFocusOnce bool
-	bundledFFmpegOnce       bool
 	pendingInitialNav       bool
 	pendingHistoryBack      bool
 	pendingExternalOpenTo   *url.URL
@@ -361,7 +360,6 @@ func (a *desktopApp) run() error {
 			a.stopPlaybackPlatform()
 			return evt.Err
 		case app.ViewEvent:
-			a.configureBundledFFmpeg(evt)
 			a.requestStoragePermission(evt)
 			a.requestAndroidWebViewFocus(evt)
 		case app.FrameEvent:

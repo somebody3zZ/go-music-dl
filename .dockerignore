@@ -19,7 +19,6 @@ tmp-music-dl*
 downloads/
 data/
 desktop/
-desktop_app/ffmpeg/
 screenshots/
 
 # Sensitive files

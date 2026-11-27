@@ -30,7 +30,7 @@ iOS 的 `unsigned IPA` 不能直接安装，需要使用 SideStore、AltStore �
 ### 桌面端 / 移动端
 
 - Windows / Linux / macOS：从 Releases 下载 `music-dl-desktop-rust` 或 `music-dl-desktop-go` 对应平台包，解压后直接运行。
-- Android：优先下载 `music-dl_arm64-v8a.apk`，已内置 FFmpeg，无需额外安装。
+- Android：优先下载 `music-dl_arm64-v8a.apk`。
 - iOS：使用 `music-dl-ios-unsigned.ipa` 自行签名。
 
 ### Web / TUI
@@ -121,7 +121,7 @@ QQ 下载需要有效 Cookie。
 * 可选择在音频文件同目录生成同名标准 LRC，不改动已有歌词文件；也可单独点击歌词按钮保存。
 * 下载时同步到 WebDAV，可填写地址、账号、密码和远端目录。若同步失败，下载管理中的任务会显示“下载完成，有警告”，并展示 WebDAV 错误原因；本地音频仍可通过“打开文件目录”访问。
 
-FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）。Docker 镜像和 Android APK 已内置；CLI、桌面和 iOS 包如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
+FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）。Docker 镜像已内置；CLI、桌面、Android 和 iOS 包如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
 
 ## 新增改动（简要）
 
@@ -130,7 +130,7 @@ FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）�
 * **登录**：支持 Cookie 与扫码登录（网易云、QQ 音乐）。
 * **下载与同步**：支持封面 / 歌词下载、内嵌元数据、WebDAV、下载队列和自动换源。
 * **AI 通道**：提供 AI 能力索引，Agent 可直接复用搜索、解析和下载接口。
-* **桌面与移动端**：增加应用设置、圆角图标，Android 支持内置 FFmpeg。
+* **桌面与移动端**：增加应用设置、圆角图标。
 
 ## CLI/TUI 常用命令
 
@@ -215,10 +215,8 @@ adb install -r music-dl.apk
 
 * 安装 Go、JDK 17、Android SDK
 * 安装 `platform-tools`、`platforms;android-33`、`build-tools;34.0.0`、`ndk;27.0.12077973`
-* 下载 Android `arm` / `arm64` / `x86` / `x86_64` 的 `ffmpeg` 与 `ffprobe`
 * 执行 `package_app.bat`
-* 构建 APK 后注入 `assets/ffmpeg/<abi>/ffmpeg` 与 `assets/ffmpeg/<abi>/ffprobe`，重新 `zipalign` 并用发布 keystore 签名
-* 校验三个 APK 都包含对应 ABI 的 `ffmpeg/ffprobe`，不包含旧的 `libffmpeg.so/libffprobe.so` 条目，且签名有效
+* 校验 `music-dl_arm64-v8a.apk`、`music-dl_x86_64.apk`、`music-dl.apk` 均已生成
 * 上传 `music-dl_arm64-v8a.apk`、`music-dl_x86_64.apk`、`music-dl.apk` 到 Actions Artifacts 和 GitHub Release
 
 发布后可在 [Releases](https://github.com/guohuiyuan/go-music-dl/releases) 下载三个 APK，推荐优先使用 `music-dl_arm64-v8a.apk`；极个别设备若无法安装/运行，再下载 `music-dl.apk`（无分片兼容包）。
@@ -444,7 +442,6 @@ go-music-dl/
 │   ├── cookies.json       # Cookie 配置文件
 │   └── settings.db        # 统一 SQLite 数据库（设置 / Cookie / 自制歌单）
 ├── .github/workflows/     # GitHub Actions 工作流
-├── .github/scripts/       # GitHub Actions 辅助脚本（Android FFmpeg 下载、注入与校验）
 ├── screenshots/           # 截图资源
 ├── docker-compose.yml     # Docker 生产环境配置 (直接拉取镜像)
 ├── docker-compose.dev.yml # Docker 开发环境配置 (本地构建)
