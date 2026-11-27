@@ -19,6 +19,8 @@ winres/desktop_go.winres.json
 *.apk
 *.idsig
 extra-release-assets/
+# Bundled ffmpeg for the portable build: staged by build-portable.cmd, never committed.
+internal/portable/assets/ffmpeg.exe
 __debug_bin*
 *.keystore
 *.keystore.base64

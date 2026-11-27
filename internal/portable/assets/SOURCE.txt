@@ -1,0 +1,19 @@
+SOURCE AVAILABILITY / 源码获取
+========================================
+
+本程序是 go-music-dl 的修改版本，依 AGPL-3.0 分发。
+完整对应源码（含全部修改）可从以下位置获取：
+
+  主程序： https://github.com/somebody3zZ/go-music-dl
+          分支：only-qq-netease
+
+  依赖库： https://github.com/somebody3zZ/music-lib
+          分支：only-qq-netease
+
+构建命令：
+    build-portable.cmd
+    （等价于 go build -tags portable -trimpath -ldflags "-s -w" ./cmd/music-dl）
+
+版本信息：
+    版本 = v2（无登录版）
+    许可 = AGPL-3.0（见同目录 LICENSE）

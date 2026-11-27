@@ -1,0 +1,14 @@
+THIRD-PARTY NOTICES
+========================================
+
+FFmpeg (ffmpeg.exe)
+  - Embedded in this single-file build and extracted on first run to
+    <exe dir>\data\tmp\ffmpeg.exe.
+  - Used to write metadata (cover art / lyrics) into flac/m4a/wma files.
+  - Build: ffmpeg-master-latest-win64-lgpl (BtbN LGPL build)
+  - Project home: https://ffmpeg.org/
+  - Build scripts and source: https://github.com/BtbN/FFmpeg-Builds
+  - License: GNU LGPL v3 (https://www.gnu.org/licenses/lgpl-3.0.html)
+  - FFmpeg is copyright the FFmpeg project and its contributors.
+
+Other Go dependencies: see go.mod / go.sum in the source repository.
