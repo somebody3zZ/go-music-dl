@@ -36,15 +36,16 @@ build-portable.cmd
 
 ## 下载安装
 
-推荐优先下载与操作系统和 CPU 架构匹配的桌面版。Rust 桌面版与 Go 桌面版均可使用，不确定时优先选择 Rust 桌面版。所有下载项也可在
-[GitHub Releases](https://github.com/guohuiyuan/go-music-dl/releases/latest) 查看和选择。
+本 fork **不发布预编译包**，请自行从源码构建。最简单的产出方式见下文的「单文件便携版」。
 
-| 平台 | 推荐下载 | 其它版本 |
+| 平台 | 产物 | 方式 |
 | --- | --- | --- |
-| Windows x64 | [Rust 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-windows-amd64.zip) | [Go 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-go_windows_amd64.zip) · [Rust ARM64](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-windows-arm64.zip) · [Rust 32 位](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-windows-386.zip) · [CLI x64](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/go-music-dl_windows_amd64.zip) |
-| macOS Apple Silicon | [DMG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-arm64.dmg) | [PKG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-arm64.pkg) · [Go 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-go_darwin_arm64.tar.gz) · [CLI](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/go-music-dl_darwin_arm64.tar.gz) |
-| macOS Intel | [DMG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-amd64.dmg) | [PKG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-amd64.pkg) · [Go 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-go_darwin_amd64.tar.gz) · [CLI](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/go-music-dl_darwin_amd64.tar.gz) |
-| Linux x64 | [AppImage](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-linux-amd64.AppImage) | [DEB](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-linux-amd64.deb) · [RPM](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-linux-amd64.rpm) · [Go 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-go_linux_amd64.tar.gz) · [CLI](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/go-music-dl_linux_amd64.tar.gz) |
+| Windows x64 | `dist\music-dl.exe`（单文件，内嵌 ffmpeg） | 仓库根目录执行 `build-portable.cmd` |
+| Windows x64 | 普通 CLI / Web 二进制 | `go build -o music-dl.exe ./cmd/music-dl` |
+| Windows x64 | 桌面版（Go + webview2，上游组件） | `go build ./desktop_go/...`（未验证） |
+| macOS / Linux | — | 本 fork 不支持（相关 CI 与产物已删除） |
+
+上游原项目的 Releases 仅作参考：[guohuiyuan/go-music-dl](https://github.com/guohuiyuan/go-music-dl/releases/latest)。
 
 ## 🚀 快速开始
 
