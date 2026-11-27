@@ -8,6 +8,31 @@
 
 Go Music DL 是一个多平台音乐**搜索与下载**工具，支持 **Web**、**TUI** 和**桌面端**。它负责「搜索拉取片源 → 解析 → 下载」这条链路：聚合网易云音乐和 QQ 音乐，浏览歌单、专辑、排行榜与分类，解析分享链接，把音频、封面和歌词保存到本地或同步到 WebDAV。它也提供一套 AI 可调用的接口，方便 Agent 直接搜索和下载，详见 [AI / Agent 调用](#ai--agent-调用)。
 
+## 本仓库说明（个人精简 fork）
+
+本仓库是 [guohuiyuan/go-music-dl](https://github.com/guohuiyuan/go-music-dl) 的精简分支（分支名 `only-qq-netease`），只保留「搜索 → 解析 → 下载」这条链路：
+
+- **音乐源**：仅**网易云音乐**和 **QQ 音乐**（含 QQ 微信登录变体）。酷狗、酷我、咪咕、千千、汽水、5sing、Jamendo、JOOX、Bilibili、Apple Music、Spotify 等源已连同 `music-lib` 中的实现一并删除。
+- **已移除**：Web / TUI 播放器与试听、本地音乐库、AI 遥控播放器接口、视频生成与视频导出。
+- **无账号体系**：没有管理员账号、登录页、setup token，打开即用。服务只监听 `127.0.0.1`，仅建议本机使用；远程访问请走 SSH 隧道或在反向代理上做鉴权。
+- **元数据嵌入**：mp3 由纯 Go 写入 ID3 标签（不需要外部工具）；flac / m4a / wma 需要 ffmpeg（通过 `MUSIC_DL_FFMPEG` 或 PATH 提供）。
+
+下面「下载安装」「桌面端 / 移动端」「Docker」「Android / iOS 构建」等章节属于**上游内容，本 fork 未使用也未验证**，仅作参考。
+
+## 单文件便携版（本 fork 新增）
+
+```bat
+build-portable.cmd
+```
+
+产物为 `dist\music-dl.exe`（约 165 MB），把 ffmpeg 与许可文本内嵌进二进制：
+
+- 双击即启动 Web 界面并自动打开浏览器（无参数时等价于 `web`）
+- 首次运行把 ffmpeg 释放到 `data\tmp\`、许可文本释放到 `data\licenses\`
+- 所有数据保存在 exe 同目录的 `data\` 下，不写注册表，可整体拷贝到别的机器
+
+内部的 `-tags portable` 只影响这个产物；普通 `go build` 的体积与行为不变（无参数仍进 TUI）。
+
 ## 下载安装
 
 推荐优先下载与操作系统和 CPU 架构匹配的桌面版。Rust 桌面版与 Go 桌面版均可使用，不确定时优先选择 Rust 桌面版。所有下载项也可在
@@ -425,35 +450,41 @@ Web 首页歌单入口旁提供“歌单分类”和“我的歌单”。歌单�
 ```text
 go-music-dl/
 ├── cmd/
-│   └── music-dl/          # CLI/TUI 主程序
+│   └── music-dl/          # CLI/TUI 主程序（portable 构建时无参数进 Web）
 ├── core/                  # 核心业务逻辑
 ├── internal/
 │   ├── cli/               # TUI 界面 (如: ui.go)
-│   └── web/               # 重构后的 Web 后端服务
+│   ├── portable/          # 单文件便携构建：内嵌 ffmpeg 与许可文本
+│   └── web/               # Web 后端服务
 │       ├── templates/     # 前端模板与静态资源分离
 │       ├── server.go      # Web 服务主入口
 │       ├── music.go       # 音乐搜索与解析路由
 │       └── collection.go  # 本地自制歌单接口 (GORM)
-├── desktop/               # 桌面应用 (Rust + Tao/Wry)
-├── desktop_go/            # 桌面应用 (Go + webview2 )
-├── desktop_app/           # 移动应用 (Go + Gio )
-├── data/                  # 数据目录，Docker 首次启动时自动创建
+├── data/                  # 运行时数据目录（自动创建）
 │   ├── downloads/         # 下载的音乐文件
+│   ├── licenses/          # 便携版释放的许可与源码说明
+│   ├── tmp/               # 临时文件（便携版释放的 ffmpeg 也在这里）
 │   ├── cookies.json       # Cookie 配置文件
 │   └── settings.db        # 统一 SQLite 数据库（设置 / Cookie / 自制歌单）
-├── .github/workflows/     # GitHub Actions 工作流
-├── screenshots/           # 截图资源
-├── docker-compose.yml     # Docker 生产环境配置 (直接拉取镜像)
-├── docker-compose.dev.yml # Docker 开发环境配置 (本地构建)
-├── Dockerfile             # Docker 构建配置
+├── dist/                  # 构建产物（gitignore）
+├── build-portable.cmd     # 单文件便携版构建脚本
+├── rebuild.cmd            # 本机重新编译（Windows）
+├── start-web.cmd          # 本机启动 Web（Windows）
 ├── go.mod                 # Go 模块配置
 ├── README.md              # 主项目说明
-├── package.bat            # 构建Rust桌面程序脚本
-├── package_go.bat         # 构建Go桌面程序脚本
-├── package_app.bat        # 构建Android移动应用脚本
-├── package_ios.bat        # 构建IOS移动应用脚本
-├── run.bat                # Go Music DL - 启动脚本 (Windows)
-└── run.sh                 # Go Music DL - 启动脚本 (Linux/macOS)
+├── run.bat                # 上游脚本：构建并运行（Windows）
+├── run.sh                 # 上游脚本：构建并运行（Linux/macOS）
+│
+│  ── 以下为上游遗留，本 fork 未构建/未验证 ──
+├── desktop/               # 桌面应用 (Rust + Tao/Wry)
+├── desktop_go/            # 桌面应用 (Go + webview2)
+├── desktop_app/           # 移动应用 (Go + Gio)
+├── .github/workflows/     # GitHub Actions 工作流（含上游 Android/iOS 打包）
+├── screenshots/           # 截图资源
+├── docker-compose.yml     # Docker 生产环境配置
+├── docker-compose.dev.yml # Docker 开发环境配置
+├── Dockerfile             # Docker 构建配置
+└── package*.bat           # 上游桌面/移动端打包脚本
 ```
 
 ## 技术栈
