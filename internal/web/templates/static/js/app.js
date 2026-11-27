@@ -84,10 +84,6 @@ let webSettings = {
   updateRepoUrl: DEFAULT_UPDATE_REPO_URL,
   githubProxyEnabled: false,
   githubProxyUrl: DEFAULT_GITHUB_PROXY_URL,
-  vgChangeCover: false,
-  vgChangeAudio: false,
-  vgChangeLyric: false,
-  vgExportVideo: false,
   themeMode: DEFAULT_THEME_MODE,
   accentColor: DEFAULT_ACCENT_COLOR,
 };
@@ -123,10 +119,6 @@ function normalizeWebSettings(raw) {
     updateRepoUrl: DEFAULT_UPDATE_REPO_URL,
     githubProxyEnabled: false,
     githubProxyUrl: DEFAULT_GITHUB_PROXY_URL,
-    vgChangeCover: false,
-    vgChangeAudio: false,
-    vgChangeLyric: false,
-    vgExportVideo: false,
     themeMode: DEFAULT_THEME_MODE,
     accentColor: DEFAULT_ACCENT_COLOR,
   };
@@ -225,18 +217,6 @@ function normalizeWebSettings(raw) {
     raw.githubProxyUrl.trim() !== ""
   ) {
     next.githubProxyUrl = raw.githubProxyUrl.trim();
-  }
-  if (typeof raw.vgChangeCover === "boolean") {
-    next.vgChangeCover = raw.vgChangeCover;
-  }
-  if (typeof raw.vgChangeAudio === "boolean") {
-    next.vgChangeAudio = raw.vgChangeAudio;
-  }
-  if (typeof raw.vgChangeLyric === "boolean") {
-    next.vgChangeLyric = raw.vgChangeLyric;
-  }
-  if (typeof raw.vgExportVideo === "boolean") {
-    next.vgExportVideo = raw.vgExportVideo;
   }
   next.themeMode = normalizeThemeMode(raw.themeMode);
   next.accentColor = normalizeWebColor(
@@ -636,21 +616,6 @@ function bindSettingsTabs() {
   setSettingsTab(activeSettingsTab);
 }
 
-function applyVideoGenFeatureVisibility() {
-  const featureDisplayMap = {
-    vgChangeCover: "vg-feature-change-cover",
-    vgChangeAudio: "vg-feature-change-audio",
-    vgChangeLyric: "vg-feature-change-lyric",
-    vgExportVideo: "vg-feature-export-video",
-  };
-
-  Object.entries(featureDisplayMap).forEach(([key, elementId]) => {
-    const element = document.getElementById(elementId);
-    if (!element) return;
-    element.style.display = webSettings[key] ? "flex" : "none";
-  });
-}
-
 function syncWebDAVVisibility() {
   const fields = document.getElementById("webdav-settings-fields");
   if (fields) {
@@ -1042,35 +1007,6 @@ function applyWebSettings(settings) {
   }
   bindSearchFilterSettingEvents();
 
-  const vgChangeCoverToggle = document.getElementById(
-    "setting-vg-change-cover",
-  );
-  if (vgChangeCoverToggle) {
-    vgChangeCoverToggle.checked = webSettings.vgChangeCover;
-  }
-
-  const vgChangeAudioToggle = document.getElementById(
-    "setting-vg-change-audio",
-  );
-  if (vgChangeAudioToggle) {
-    vgChangeAudioToggle.checked = webSettings.vgChangeAudio;
-  }
-
-  const vgChangeLyricToggle = document.getElementById(
-    "setting-vg-change-lyric",
-  );
-  if (vgChangeLyricToggle) {
-    vgChangeLyricToggle.checked = webSettings.vgChangeLyric;
-  }
-
-  const vgExportVideoToggle = document.getElementById(
-    "setting-vg-export-video",
-  );
-  if (vgExportVideoToggle) {
-    vgExportVideoToggle.checked = webSettings.vgExportVideo;
-  }
-
-  applyVideoGenFeatureVisibility();
   refreshDownloadLinks();
   if (webSettings.autoSwitchInvalidSources) {
     if (!wasAutoSwitchInvalidSourcesEnabled) {
@@ -1638,7 +1574,7 @@ function ensureSearchFocusShortcut() {
       return;
     }
     const openModal = document.querySelector(
-      '.modal-overlay.is-open, .modal-overlay[style*="display: flex"], .modal-overlay[style*="display:flex"], #vg-modal.active',
+      '.modal-overlay.is-open, .modal-overlay[style*="display: flex"], .modal-overlay[style*="display:flex"]',
     );
     if (openModal) return;
     const input = document.getElementById("search-keyword");
@@ -1748,33 +1684,6 @@ function bindSongCardCovers(root = document) {
       ensureSongActionFold(card);
     }
     queueInspectSong(card);
-
-    const coverWrap = card.querySelector(".cover-wrapper");
-    if (!coverWrap) return;
-
-    coverWrap.style.cursor = "pointer";
-    coverWrap.title = "点击生成视频";
-    coverWrap.onclick = (e) => {
-      e.stopPropagation();
-      if (window.VideoGen) {
-        const img = coverWrap.querySelector("img");
-        const currentCover = img ? img.src : card.dataset.cover || "";
-
-        window.VideoGen.open({
-          id: card.dataset.id,
-          source: card.dataset.source,
-          name: card.dataset.name,
-          artist: card.dataset.artist,
-          album: card.dataset.album || "",
-          cover: currentCover,
-          duration: parseInt(card.dataset.duration) || 0,
-          extra: card.dataset.extra || "",
-        });
-      } else {
-        console.error("VideoGen library not loaded.");
-        alert("视频生成组件加载失败，请刷新页面重试");
-      }
-    };
   });
 }
 
@@ -2472,8 +2381,6 @@ const TV_INTERACTIVE_SELECTOR = [
   ".collection-item",
   ".rt-btn",
   ".rt-page-num",
-  ".vg-ctrl-icon",
-  ".vg-close",
 ].join(",");
 
 let tvUIEnabled = false;
@@ -2583,7 +2490,7 @@ function syncTVFocusableElements(root = document) {
 
 function visibleTVOverlays() {
   return Array.from(
-    document.querySelectorAll(".modal-overlay, .vg-overlay"),
+    document.querySelectorAll(".modal-overlay"),
   ).filter(tvElementVisible);
 }
 
@@ -2805,17 +2712,6 @@ function activateTVElement(element) {
 
 function closeTVTopLayer() {
   if (!tvUIEnabled) return false;
-
-  const videoOverlay = document.getElementById("vg-modal");
-  if (
-    videoOverlay &&
-    tvElementVisible(videoOverlay) &&
-    window.VideoGen &&
-    typeof window.VideoGen.close === "function"
-  ) {
-    window.VideoGen.close();
-    return true;
-  }
 
   const overlay = getActiveTVOverlay();
   if (overlay) {
@@ -5125,14 +5021,6 @@ async function saveCookies() {
       updateRepoUrl: webSettings.updateRepoUrl || DEFAULT_UPDATE_REPO_URL,
       githubProxyEnabled: !!webSettings.githubProxyEnabled,
       githubProxyUrl: webSettings.githubProxyUrl || DEFAULT_GITHUB_PROXY_URL,
-      vgChangeCover: !!document.getElementById("setting-vg-change-cover")
-        ?.checked,
-      vgChangeAudio: !!document.getElementById("setting-vg-change-audio")
-        ?.checked,
-      vgChangeLyric: !!document.getElementById("setting-vg-change-lyric")
-        ?.checked,
-      vgExportVideo: !!document.getElementById("setting-vg-export-video")
-        ?.checked,
       themeMode: normalizeThemeMode(
         document.getElementById("setting-theme-mode")?.value,
       ),
@@ -5364,24 +5252,6 @@ function floatPageNumClick() {
   input.select();
 }
 
-function resumeVideoGenAudioRouting() {
-  const videoGen = window.VideoGen;
-  if (videoGen && typeof videoGen.resumeAudioRouting === "function") {
-    videoGen.resumeAudioRouting();
-  }
-}
-
-// Resume the prepared Web Audio graph during the user's gesture so video
-// rendering keeps its audio routing ready when the detail view opens.
-document.addEventListener("pointerdown", resumeVideoGenAudioRouting, {
-  capture: true,
-  passive: true,
-});
-document.addEventListener("keydown", resumeVideoGenAudioRouting, {
-  capture: true,
-});
-
-
 function formatDuration(seconds) {
   const s = Number(seconds || 0);
   if (!s || s <= 0) return "-";
@@ -5575,22 +5445,6 @@ function updateCardWithSong(card, song, options = {}) {
     }
     imgEl.src = song.cover || "https://via.placeholder.com/150?text=Music";
     imgEl.alt = song.name || "";
-
-    coverWrap.onclick = (e) => {
-      e.stopPropagation();
-      if (window.VideoGen) {
-        window.VideoGen.open({
-          id: card.dataset.id,
-          source: card.dataset.source,
-          name: card.dataset.name,
-          artist: card.dataset.artist,
-          album: card.dataset.album || "",
-          cover: imgEl.src,
-          duration: parseInt(card.dataset.duration) || 0,
-          extra: card.dataset.extra || "",
-        });
-      }
-    };
   }
 
   const dl = card.querySelector(".btn-download");

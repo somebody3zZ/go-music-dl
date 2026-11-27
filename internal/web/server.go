@@ -551,9 +551,6 @@ func StartWithOptions(port string, opts StartOptions) {
 		c.Redirect(http.StatusMovedPermanently, RoutePrefix)
 	})
 
-	videoDir := "data/video_output"
-	os.MkdirAll(videoDir, 0755)
-
 	api := r.Group(RoutePrefix)
 
 	RegisterAIRoutes(api)
@@ -568,8 +565,6 @@ func StartWithOptions(port string, opts StartOptions) {
 	// Static assets embedded at build time.
 	api.GET("/icon.png", func(c *gin.Context) { c.FileFromFS("templates/static/images/icon.png", http.FS(templateFS)) })
 	api.GET("/style.css", func(c *gin.Context) { c.FileFromFS("templates/static/css/style.css", http.FS(templateFS)) })
-	api.GET("/videogen.css", func(c *gin.Context) { c.FileFromFS("templates/static/css/videogen.css", http.FS(templateFS)) })
-	api.GET("/videogen.js", func(c *gin.Context) { c.FileFromFS("templates/static/js/videogen.js", http.FS(templateFS)) })
 	api.GET("/app.js", func(c *gin.Context) { c.FileFromFS("templates/static/js/app.js", http.FS(templateFS)) })
 	vendorAssets, err := embeddedVendorFS()
 	if err != nil {
@@ -577,13 +572,6 @@ func StartWithOptions(port string, opts StartOptions) {
 	}
 	api.StaticFS("/vendor", http.FS(vendorAssets))
 	configAPI := bindAuthMiddleware(api, opts)
-	api.Static("/videos", videoDir)
-
-	api.GET("/render", func(c *gin.Context) {
-		c.HTML(200, "render.html", gin.H{
-			"Root": RoutePrefix,
-		})
-	})
 
 	configAPI.HEAD("/cookies", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	configAPI.GET("/cookies", func(c *gin.Context) { c.JSON(200, core.CM.GetAll()) })
@@ -622,7 +610,6 @@ func StartWithOptions(port string, opts StartOptions) {
 	RegisterMusicRoutes(api, configAPI)
 	RegisterQRLoginRoutes(configAPI)
 	RegisterCollectionRoutes(api)
-	RegisterVideogenRoutes(api, videoDir)
 	RegisterUpdateRoutes(api)
 
 	queue, err := core.OpenDownloadQueue()

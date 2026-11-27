@@ -149,18 +149,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	if defaults.GithubProxyURL != DefaultGithubProxyURL {
 		t.Fatalf("default GithubProxyURL mismatch: got %q want %q", defaults.GithubProxyURL, DefaultGithubProxyURL)
 	}
-	if defaults.VgChangeCover {
-		t.Fatalf("default VgChangeCover should be false")
-	}
-	if defaults.VgChangeAudio {
-		t.Fatalf("default VgChangeAudio should be false")
-	}
-	if defaults.VgChangeLyric {
-		t.Fatalf("default VgChangeLyric should be false")
-	}
-	if defaults.VgExportVideo {
-		t.Fatalf("default VgExportVideo should be false")
-	}
 
 	if err := SaveWebSettings(WebSettings{
 		EmbedDownload:            true,
@@ -187,10 +175,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		UpdateRepoURL:            "https://github.com/example/fork",
 		GithubProxyEnabled:       true,
 		GithubProxyURL:           "https://gh-proxy.com/",
-		VgChangeCover:            true,
-		VgChangeAudio:            true,
-		VgChangeLyric:            true,
-		VgExportVideo:            true,
 	}); err != nil {
 		t.Fatalf("save web settings: %v", err)
 	}
@@ -222,10 +206,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		UpdateRepoURL:            "https://github.com/example/fork",
 		GithubProxyEnabled:       true,
 		GithubProxyURL:           "https://gh-proxy.com/",
-		VgChangeCover:            true,
-		VgChangeAudio:            true,
-		VgChangeLyric:            true,
-		VgExportVideo:            true,
 		ThemeMode:                DefaultThemeMode,
 		AccentColor:              DefaultAccentColor,
 	}
@@ -279,9 +259,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	}
 	if got.GithubProxyURL != DefaultGithubProxyURL {
 		t.Fatalf("custom save should fallback GithubProxyURL to default: got %q want %q", got.GithubProxyURL, DefaultGithubProxyURL)
-	}
-	if got.VgChangeCover || got.VgChangeAudio || got.VgChangeLyric || got.VgExportVideo {
-		t.Fatalf("custom save should fallback video generator settings to default false: %#v", got)
 	}
 
 	absoluteDir := filepath.Join(baseDir, "downloads", "absolute")

@@ -73,10 +73,6 @@ type WebSettings struct {
 	UpdateRepoURL            string            `json:"updateRepoUrl"`
 	GithubProxyEnabled       bool              `json:"githubProxyEnabled"`
 	GithubProxyURL           string            `json:"githubProxyUrl"`
-	VgChangeCover            bool              `json:"vgChangeCover"`
-	VgChangeAudio            bool              `json:"vgChangeAudio"`
-	VgChangeLyric            bool              `json:"vgChangeLyric"`
-	VgExportVideo            bool              `json:"vgExportVideo"`
 	ThemeMode                string            `json:"themeMode"`
 	AccentColor              string            `json:"accentColor"`
 }

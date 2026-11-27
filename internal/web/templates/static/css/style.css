@@ -296,9 +296,7 @@ body.tv-ui .category-source-tab,
 body.tv-ui .collection-item,
 body.tv-ui .btn-circle,
 body.tv-ui .rt-btn,
-body.tv-ui .rt-page-num,
-body.tv-ui .vg-ctrl-icon,
-body.tv-ui .vg-close{
+body.tv-ui .rt-page-num {
     scroll-margin: 88px 72px 190px;
 }
 
@@ -395,12 +393,6 @@ body.tv-ui .modal-close {
     min-width: 44px;
     min-height: 44px;
     border-radius: 12px;
-}
-
-body.tv-ui .vg-overlay :focus,
-body.tv-ui .vg-overlay :focus-visible {
-    outline: 4px solid #fbbf24 !important;
-    outline-offset: 3px;
 }
 
 @media (max-height: 650px) {
@@ -1011,10 +1003,6 @@ body.batch-mode .song-card { padding-left: 10px; }
     z-index: 10001;
 }
 
-/* 歌曲详情/生成视频全屏弹窗打开时，隐藏背后的右侧工具栏 */
-body.vg-open .right-toolbar{
-    display: none !important;
-}
 .rt-btn {
     width: 36px;
     height: 36px;
@@ -2005,118 +1993,6 @@ body.vg-open .right-toolbar{
 /* 手机端隐藏 */
 @media (max-width: 768px) {
     .sakana-container { display: none !important; }
-}
-
-.vg-speed-header{
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 7px;
-    color: #475569;
-    font-size: 11px;
-    font-weight: 700;
-}
-.vg-speed-header output{
-    color: var(--primary-deep);
-    font: 800 12px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
-}
-.vg-speed-slider{
-    --speed-progress: 20%;
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 22px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    outline: none;
-    background:
-        linear-gradient(
-            to right,
-            var(--primary-color) 0 var(--speed-progress),
-            rgba(148, 163, 184, 0.52) var(--speed-progress) 100%
-        )
-        center / 100% 2px no-repeat;
-    cursor: pointer;
-}
-
-.vg-speed-slider::-webkit-slider-runnable-track{
-    width: 100%;
-    height: 2px;
-    border: 0;
-    border-radius: 1px;
-    background: transparent;
-}
-
-.vg-speed-slider::-webkit-slider-thumb{
-    -webkit-appearance: none;
-    appearance: none;
-    width: 12px;
-    height: 12px;
-    margin-top: -5px;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: var(--primary-color);
-    box-sizing: border-box;
-    box-shadow: 0 1px 5px rgba(var(--primary-rgb), 0.45);
-    cursor: pointer;
-}
-
-.vg-speed-slider::-moz-range-track{
-    width: 100%;
-    height: 2px;
-    border: 0;
-    border-radius: 1px;
-    background: transparent;
-}
-
-.vg-speed-slider::-moz-range-progress{
-    height: 2px;
-    border-radius: 1px;
-    background: var(--primary-color);
-}
-
-.vg-speed-slider::-moz-range-thumb{
-    width: 12px;
-    height: 12px;
-    border: 2px solid #fff;
-    border-radius: 50%;
-    background: var(--primary-color);
-    box-sizing: border-box;
-    box-shadow: 0 1px 5px rgba(var(--primary-rgb), 0.45);
-    cursor: pointer;
-}
-
-.vg-speed-slider:focus-visible{
-    outline: 2px solid var(--primary-deep);
-    outline-offset: 2px;
-}
-
-.vg-speed-scale{
-    position: relative;
-    height: 13px;
-    margin: 3px 6px 0;
-    color: #94a3b8;
-    font-size: 10px;
-    font-variant-numeric: tabular-nums;
-}
-
-.vg-speed-scale > span{
-    position: absolute;
-    top: 0;
-    left: var(--speed-position, 0%);
-    transform: translateX(-50%);
-    white-space: nowrap;
-}
-
-.vg-speed-scale > span:first-child{
-    transform: none;
-}
-
-.vg-speed-scale > span:last-child{
-    transform: translateX(-100%);
 }
 
 @media (max-width: 768px) {

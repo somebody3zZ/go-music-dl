@@ -121,7 +121,7 @@ QQ 下载需要有效 Cookie。
 * 可选择在音频文件同目录生成同名标准 LRC，不改动已有歌词文件；也可单独点击歌词按钮保存。
 * 下载时同步到 WebDAV，可填写地址、账号、密码和远端目录。若同步失败，下载管理中的任务会显示“下载完成，有警告”，并展示 WebDAV 错误原因；本地音频仍可通过“打开文件目录”访问。
 
-FFmpeg 与 `ffprobe` 用于元数据写入和视频生成。Docker 镜像和 Android APK 已内置；CLI、桌面和 iOS 包如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
+FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）。Docker 镜像和 Android APK 已内置；CLI、桌面和 iOS 包如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
 
 ## 新增改动（简要）
 
@@ -435,14 +435,12 @@ go-music-dl/
 │       ├── templates/     # 前端模板与静态资源分离
 │       ├── server.go      # Web 服务主入口
 │       ├── music.go       # 音乐搜索与解析路由
-│       ├── collection.go  # 本地自制歌单接口 (GORM)
-│       └── videogen.go    # 视频生成后端支持
+│       └── collection.go  # 本地自制歌单接口 (GORM)
 ├── desktop/               # 桌面应用 (Rust + Tao/Wry)
 ├── desktop_go/            # 桌面应用 (Go + webview2 )
 ├── desktop_app/           # 移动应用 (Go + Gio )
 ├── data/                  # 数据目录，Docker 首次启动时自动创建
 │   ├── downloads/         # 下载的音乐文件
-│   ├── video_output/      # 生成的视频文件
 │   ├── cookies.json       # Cookie 配置文件
 │   └── settings.db        # 统一 SQLite 数据库（设置 / Cookie / 自制歌单）
 ├── .github/workflows/     # GitHub Actions 工作流
