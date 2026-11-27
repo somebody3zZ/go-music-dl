@@ -75,15 +75,3 @@ func TestSaveWebAssetRelativeToLocalRejectsEscapingPath(t *testing.T) {
 		t.Fatal("path traversal should be rejected")
 	}
 }
-
-func TestLocalMusicLyricSidecarFilenameUsesActualAudioPath(t *testing.T) {
-	track := &localMusicTrack{
-		Name:     "Metadata Title",
-		Artist:   "Metadata Artist",
-		Filename: "Audio File.flac",
-		RelPath:  "Folder/Audio File.flac",
-	}
-	if got, want := localMusicLyricSidecarFilename(track), "Folder/Audio File.lrc"; got != want {
-		t.Fatalf("localMusicLyricSidecarFilename() = %q, want %q", got, want)
-	}
-}

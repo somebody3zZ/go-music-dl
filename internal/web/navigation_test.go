@@ -96,9 +96,6 @@ func TestRemotePlaylistDetailKeepsGlobalRightToolbar(t *testing.T) {
 	if !strings.Contains(body, `onclick="openSystemConfig()"`) {
 		t.Fatalf("remote playlist detail should retain system settings access: %s", body)
 	}
-	if !strings.Contains(body, `onclick="openPlaybackHistoryModal()"`) {
-		t.Fatalf("remote playlist detail should retain playback history access: %s", body)
-	}
 	if !strings.Contains(body, `class="detail-back-row"`) ||
 		!strings.Contains(body, `onclick="navigateBack()"`) {
 		t.Fatalf("remote playlist detail should render a back button: %s", body)
@@ -118,7 +115,7 @@ func TestDetailPagePathDetection(t *testing.T) {
 			t.Fatalf("isDetailPagePath(%q) = false, want true", requestPath)
 		}
 	}
-	for _, requestPath := range []string{"/", "/search", "/playlist_categories", "/toplists", "/toplist_songs", "/my_collections", "/local_music_page"} {
+	for _, requestPath := range []string{"/", "/search", "/playlist_categories", "/toplists", "/toplist_songs", "/my_collections"} {
 		if isDetailPagePath(requestPath) {
 			t.Fatalf("isDetailPagePath(%q) = true, want false", requestPath)
 		}
@@ -233,28 +230,18 @@ func TestAppJSIncludesAjaxNavigationEntryPoints(t *testing.T) {
 			t.Fatalf("app.js should not redeclare deprecated helper %q", removed)
 		}
 	}
-	if !strings.Contains(js, "function initializeLocalMusicPage(root = document)") {
-		t.Fatal("app.js missing async local music page initializer")
+	if !strings.Contains(js, "function initializePageContent(root = document)") {
+		t.Fatal("app.js missing page initializer")
 	}
 	for _, want := range []string{
 		"function toggleSongListTools(event)",
-		"function openPlaybackHistoryModal()",
-		"function rememberPlaybackHistory(audio)",
-		"rememberPlaybackHistory(audio);",
-		"const PLAYBACK_HISTORY_STORAGE_KEY = \"musicdl:playback-history\";",
-		"const PLAYBACK_HISTORY_PAGE_SIZE = 10;",
 		"const DOWNLOAD_RECORDS_PAGE_SIZE = 20;",
-		"const DUPLICATE_GROUP_PAGE_SIZE = 10;",
 		"function renderUtilityModalPagination(page, totalPages, onPageChange)",
 		"loadDownloadRecordsPage",
-		"modal-overlay utility-modal-overlay is-open",
 	} {
 		if !strings.Contains(js, want) {
 			t.Fatalf("app.js missing %q", want)
 		}
-	}
-	if !strings.Contains(js, "offset: String(offset)") {
-		t.Fatal("app.js missing paged local music API request")
 	}
 }
 
@@ -268,11 +255,7 @@ func TestUtilityModalsShareCompactStructure(t *testing.T) {
 	for _, want := range []string{
 		`id="downloadRecordsModal" class="modal-overlay utility-modal-overlay"`,
 		`class="modal utility-modal download-records-modal"`,
-		`id="playbackHistoryModal" class="modal-overlay utility-modal-overlay"`,
-		`class="modal utility-modal playback-history-modal"`,
-		`id="playback-history-list" class="utility-modal-list playback-history-list"`,
 		`id="download-records-pagination" class="utility-modal-pagination"`,
-		`id="playback-history-pagination" class="utility-modal-pagination"`,
 	} {
 		if !strings.Contains(modals, want) {
 			t.Fatalf("modals.html missing %q", want)
@@ -324,27 +307,6 @@ func TestMobileRightToolbarCollapseWaitsForClick(t *testing.T) {
 		if strings.Contains(toolbarJS, unwanted) {
 			t.Fatalf("right toolbar must not change layout during pointerup: %q", unwanted)
 		}
-	}
-}
-
-func TestAppJSPlaybackURLIgnoresEmbedDownloadSetting(t *testing.T) {
-	content, err := templateFS.ReadFile("templates/static/js/app.js")
-	if err != nil {
-		t.Fatalf("ReadFile(app.js): %v", err)
-	}
-
-	js := string(content)
-	if !strings.Contains(js, "function buildStreamURL(id, source, name, artist, album, cover, extra)") {
-		t.Fatal("app.js missing buildStreamURL")
-	}
-	if !strings.Contains(js, "stream: true") {
-		t.Fatal("buildStreamURL should force stream=1")
-	}
-	if strings.Contains(js, "function buildStreamURL(id, source, name, artist, album, cover, extra) {\n    return buildDownloadRequestURL(id, source, name, artist, album, cover, extra, {\n        embed: webSettings.embedDownload") {
-		t.Fatal("buildStreamURL must not follow embedDownload; playback should always use plain streaming")
-	}
-	if !strings.Contains(js, `preload: "metadata"`) {
-		t.Fatal("APlayer should preload metadata instead of full audio")
 	}
 }
 
@@ -474,8 +436,6 @@ func TestSettingsModalIncludesDownloadDirPresets(t *testing.T) {
 		`id="setting-download-dir-preset"`,
 		`id="setting-download-lyrics-to-local"`,
 		`id="setting-download-filename-template"`,
-		`id="setting-auto-cache-on-play"`,
-		`id="setting-floating-lyrics"`,
 		`id="setting-auto-switch-invalid-sources"`,
 		`onclick="openAboutAppModal()"`,
 		`关于 go-music-dl`,
@@ -638,8 +598,8 @@ func TestInspectQueueUsesAdaptivePerSourceLimitingAndIsCancelable(t *testing.T) 
 			t.Fatalf("app.js missing inspect queue invariant %q", want)
 		}
 	}
-	if got := strings.Count(js, "cancelPendingSongInspections();"); got < 2 {
-		t.Fatalf("cancelPendingSongInspections call count = %d, want at least 2", got)
+	if got := strings.Count(js, "cancelPendingSongInspections();"); got < 1 {
+		t.Fatalf("cancelPendingSongInspections call count = %d, want at least 1", got)
 	}
 }
 
@@ -801,7 +761,7 @@ func TestPaginationTemplatesExposeShortcutMetadata(t *testing.T) {
 	}
 }
 
-func TestQuickActionsUseFlatOnlineThenLocalOrder(t *testing.T) {
+func TestQuickActionsUseFlatOrder(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	router := gin.New()
@@ -829,7 +789,6 @@ func TestQuickActionsUseFlatOnlineThenLocalOrder(t *testing.T) {
 		`onclick="goToTopLists()"`,
 		`onclick="goToUserPlaylists()"`,
 		`onclick="openCollectionManager()"`,
-		`onclick="openLocalMusicPage()"`,
 	}
 	previous := -1
 	for _, marker := range order {
@@ -844,15 +803,13 @@ func TestQuickActionsUseFlatOnlineThenLocalOrder(t *testing.T) {
 	}
 }
 
-func TestSourceSelectorHiddenOnLocalPages(t *testing.T) {
+func TestSourceSelectorHiddenOnCollectionPages(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	router := gin.New()
 	router.SetHTMLTemplate(newTestTemplate(t))
 	router.GET(RoutePrefix, func(c *gin.Context) {
 		switch c.Query("page") {
-		case "local_music":
-			renderIndex(c, nil, nil, "", nil, "", "local_music", "", "", "", false, "", nil)
 		case "my_collections":
 			renderIndex(c, nil, nil, "", nil, "", "playlist", "", "", "", true, "", nil)
 		case "collection":
@@ -877,7 +834,6 @@ func TestSourceSelectorHiddenOnLocalPages(t *testing.T) {
 	}
 
 	assertSourceSelector("", true)
-	assertSourceSelector("?page=local_music", false)
 	assertSourceSelector("?page=my_collections", false)
 	assertSourceSelector("?page=collection", false)
 }
@@ -901,7 +857,6 @@ func TestSourceOrderIsConsistentAcrossSettings(t *testing.T) {
 	order := []string{
 		"netease",
 		"qq",
-		"local",
 	}
 	body := rec.Body.String()
 	surfaces := []struct {
@@ -917,7 +872,7 @@ func TestSourceOrderIsConsistentAcrossSettings(t *testing.T) {
 		{
 			name:      "cookies",
 			marker:    `id="cookie-%s"`,
-			sourceIDs: order[:len(order)-1],
+			sourceIDs: order,
 		},
 	}
 	for _, surface := range surfaces {
@@ -941,21 +896,5 @@ func TestSourceOrderIsConsistentAcrossSettings(t *testing.T) {
 	)
 	if !strings.Contains(body, wantQualityOrder) {
 		t.Fatalf("download settings source order is missing %q", wantQualityOrder)
-	}
-}
-
-func TestPlayerVolumeIconUsesCenteredLineBoxFreeLayout(t *testing.T) {
-	cssContent, err := templateFS.ReadFile("templates/static/css/style.css")
-	if err != nil {
-		t.Fatalf("ReadFile(style.css): %v", err)
-	}
-	css := string(cssContent)
-	for _, want := range []string{
-		".aplayer .aplayer-time .aplayer-volume-wrap .aplayer-icon {\n    line-height: 0;\n}",
-		".aplayer .aplayer-time .aplayer-volume-wrap .aplayer-icon svg {\n    display: block;\n}",
-	} {
-		if !strings.Contains(css, want) {
-			t.Fatalf("style.css missing centered volume icon rule %q", want)
-		}
 	}
 }

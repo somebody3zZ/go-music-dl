@@ -189,7 +189,7 @@ func InitDB() {
 		panic("Failed to connect to SQLite: " + err.Error())
 	}
 
-	if err := db.AutoMigrate(&Collection{}, &SavedSong{}, &LocalMusicIndex{}); err != nil {
+	if err := db.AutoMigrate(&Collection{}, &SavedSong{}); err != nil {
 		panic("Failed to migrate database: " + err.Error())
 	}
 
@@ -366,6 +366,16 @@ func loadCollectionSongs(collection *Collection) ([]model.Song, error) {
 	return loadSavedSongs(collection.ID)
 }
 
+// isLegacyLocalFileSource reports rows saved by the removed local-file library.
+// They can no longer be resolved for download and are hidden from listings.
+func isLegacyLocalFileSource(source string) bool {
+	switch strings.ToLower(strings.TrimSpace(source)) {
+	case "local", "local-file":
+		return true
+	}
+	return false
+}
+
 func loadSavedSongs(collectionID uint) ([]model.Song, error) {
 	var savedSongs []SavedSong
 	if err := db.Where("collection_id = ?", collectionID).Order("id DESC").Find(&savedSongs).Error; err != nil {
@@ -374,6 +384,9 @@ func loadSavedSongs(collectionID uint) ([]model.Song, error) {
 
 	songs := make([]model.Song, 0, len(savedSongs))
 	for _, ss := range savedSongs {
+		if isLegacyLocalFileSource(ss.Source) {
+			continue
+		}
 		extra := decodeSongExtraMap(ss.Extra)
 		songs = append(songs, model.Song{
 			ID:       ss.SongID,

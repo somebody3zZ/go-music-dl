@@ -653,9 +653,12 @@ func inspectResolutionFailure(err error) gin.H {
 
 func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 
-	api.GET("/", func(c *gin.Context) {
+	renderHome := func(c *gin.Context) {
 		renderIndex(c, nil, nil, "", nil, "", "song", "", "", "", false, "", nil)
-	})
+	}
+	// Serve the base path both with and without a trailing slash.
+	api.GET("", renderHome)
+	api.GET("/", renderHome)
 
 	api.GET("/recommend", func(c *gin.Context) {
 		sources := filterAvailableSources(c.QueryArray("sources"), core.GetRecommendSourceNames())
@@ -865,9 +868,6 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 			sourceErrors := make(map[string]string)
 
 			for _, src := range sources {
-				if isLocalMusicSource(src) {
-					continue
-				}
 				wg.Add(1)
 				go func(s string) {
 					defer wg.Done()
@@ -939,23 +939,6 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 			}
 			wg.Wait()
 			errorMsg = formatSearchSourceErrors(sources, sourceErrors)
-
-			if searchType == "song" && containsLocalSource(sources) {
-				localSongs := localMusicSearchSongs(keyword, 200)
-				if len(localSongs) > 0 {
-					mu.Lock()
-					allSongs = append(allSongs, localSongs...)
-					mu.Unlock()
-				}
-			}
-			if searchType == "playlist" && containsLocalSource(sources) {
-				localPlaylists := localCollectionSearchPlaylists(keyword)
-				if len(localPlaylists) > 0 {
-					mu.Lock()
-					allPlaylists = append(allPlaylists, localPlaylists...)
-					mu.Unlock()
-				}
-			}
 		}
 
 		if searchType == "song" && exactArtist != "" && len(allSongs) > 0 {
@@ -1055,12 +1038,6 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 		src := c.Query("source")
 		durStr := c.Query("duration")
 		extra := applySongQualityOverride(parseSongExtraQuery(c.Query("extra")), c.Query("quality"))
-
-		if isLocalMusicSource(src) {
-			payload, _ := inspectLocalMusicFile(id, durStr)
-			c.JSON(200, payload)
-			return
-		}
 
 		var urlStr string
 		var err error
@@ -1170,10 +1147,9 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 		artist := c.Query("artist")
 		album := strings.TrimSpace(c.Query("album"))
 		coverURL := strings.TrimSpace(c.Query("cover"))
-		streamPlayback := c.Query("stream") == "1"
 		noRangeRequest := strings.TrimSpace(c.GetHeader("Range")) == ""
-		embedMeta := !streamPlayback && c.Query("embed") == "1" && noRangeRequest
-		saveLocal := !streamPlayback && noRangeRequest && wantsSaveLocal(c)
+		embedMeta := c.Query("embed") == "1" && noRangeRequest
+		saveLocal := noRangeRequest && wantsSaveLocal(c)
 		if wantsSaveLocal(c) && !allowSaveLocalRequest(c) {
 			return
 		}
@@ -1193,28 +1169,17 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 			artist = "Unknown"
 		}
 
-		if isLocalMusicSource(source) {
-			serveLocalMusicDownload(c, id, saveLocal)
-			return
-		}
-
 		settings := core.GetWebSettings()
 		tempSong := &model.Song{ID: id, Source: source, Name: name, Artist: artist, Album: album, Cover: coverURL, Extra: extra}
 
 		if saveLocal {
 			// 加载 SQLite 去重集合。
 			allSongsSet, _ := core.LoadDownloadDedupSet()
-			// 旧记录只存了歌名+歌手、没有文件路径，先用本地曲库索引反查一次：
-			// 文件已经被删掉（比如在 NAS 后台直接删）就回收记录，让这次下载正常进行。
-			resolveLegacyDedupForSong(allSongsSet, tempSong)
 
 			result, err := core.DownloadWithDedupCheckWithTemplate(tempSong, settings.DownloadDir, embedMeta, embedMeta, settings.DownloadFilenameTemplate, allSongsSet)
 			if err != nil {
 				c.JSON(http.StatusBadGateway, gin.H{"error": err.Error()})
 				return
-			}
-			if !result.Skipped {
-				indexSavedLocalMusicFile(result, settings.DownloadDir)
 			}
 
 			webdavError := ""
@@ -1293,12 +1258,8 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 			}
 
 			filename := core.BuildDownloadFilename(tempSong, ext, settings.DownloadFilenameTemplate)
-			if streamPlayback {
-				c.Header("Content-Type", core.AudioMimeByExt(ext))
-			} else {
-				setDownloadHeader(c, filename)
-				c.Header("Content-Type", core.AudioMimeByExt(ext))
-			}
+			setDownloadHeader(c, filename)
+			c.Header("Content-Type", core.AudioMimeByExt(ext))
 			c.Header("Accept-Ranges", "bytes")
 			c.Header("Content-Length", strconv.FormatInt(rangeFetch.ContentLength, 10))
 			if rangeFetch.ContentRange != "" {
@@ -1326,7 +1287,7 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 		defer resp.Body.Close()
 
 		var bufferedData []byte
-		if core.WebDAVConfigured(settings) && !streamPlayback {
+		if core.WebDAVConfigured(settings) {
 			bufferedData, err = io.ReadAll(resp.Body)
 			if err != nil {
 				c.String(502, "Upstream stream error")
@@ -1363,14 +1324,7 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 				c.Header("X-MusicDL-Warning", err.Error())
 			}
 		}
-		if streamPlayback {
-			contentType := strings.TrimSpace(strings.ToLower(resp.Header.Get("Content-Type")))
-			if contentType == "" || strings.HasPrefix(contentType, "application/octet-stream") {
-				c.Header("Content-Type", core.AudioMimeByExt(ext))
-			}
-		} else {
-			setDownloadHeader(c, filename)
-		}
+		setDownloadHeader(c, filename)
 		c.Status(resp.StatusCode)
 		if bufferedData != nil {
 			_, _ = c.Writer.Write(bufferedData)
@@ -1385,11 +1339,6 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 		song := lyricSongFromQuery(c)
 		saveLocal := wantsSaveLocal(c)
 		if saveLocal && !allowSaveLocalRequest(c) {
-			return
-		}
-
-		if isLocalMusicSource(song.Source) {
-			serveLocalMusicLyric(c, song, true, saveLocal)
 			return
 		}
 
@@ -1480,10 +1429,6 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 
 	api.GET("/lyric", func(c *gin.Context) {
 		song := lyricSongFromQuery(c)
-		if isLocalMusicSource(song.Source) {
-			serveLocalMusicLyric(c, song, false)
-			return
-		}
 
 		fn := core.GetLyricFunc(song.Source)
 		if fn != nil {
@@ -1711,6 +1656,18 @@ func saveWebAssetRelativeToLocal(filename string, data []byte) (string, string, 
 	return savedPath, savedFilename, nil
 }
 
+// isPathInside reports whether target lies inside root (or equals it).
+func isPathInside(rootAbs string, targetAbs string) bool {
+	rel, err := filepath.Rel(rootAbs, targetAbs)
+	if err != nil {
+		return false
+	}
+	if rel == "." {
+		return true
+	}
+	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
 func lyricSongFromQuery(c *gin.Context) *model.Song {
 	duration, _ := strconv.Atoi(strings.TrimSpace(c.Query("duration")))
 	return &model.Song{
@@ -1856,9 +1813,6 @@ func switchCandidateSources(current string, target string) []string {
 
 func isSwitchSourceAllowed(source string, current string) bool {
 	if source == "" || source == current {
-		return false
-	}
-	if isLocalMusicSource(source) {
 		return false
 	}
 	return true
@@ -2047,9 +2001,6 @@ func formatSearchSourceErrors(
 	parts := make([]string, 0, len(errorsBySource))
 	seen := make(map[string]struct{}, len(sources))
 	for _, source := range sources {
-		if isLocalMusicSource(source) {
-			continue
-		}
 		if _, exists := seen[source]; exists {
 			continue
 		}

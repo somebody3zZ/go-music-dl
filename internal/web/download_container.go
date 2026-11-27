@@ -49,7 +49,7 @@ func loadDownloadContainerSongs(req downloadContainerRequest) ([]model.Song, err
 		return loadCollectionSongs(collection)
 	case collectionContentPlaylist, collectionContentAlbum:
 		source := strings.TrimSpace(req.Source)
-		if source == "" || isLocalMusicSource(source) || strings.TrimSpace(req.ID) == "" {
+		if source == "" || strings.TrimSpace(req.ID) == "" {
 			return nil, fmt.Errorf("缺少平台或歌单/专辑 ID")
 		}
 		collection := &Collection{
@@ -93,14 +93,9 @@ func registerDownloadContainerRoute(api *gin.RouterGroup, queue *core.DownloadQu
 			return
 		}
 		inputs := make([]core.DownloadTaskInput, 0, len(songs))
-		local := 0
 		skippedInvalid := 0
 		skippedSongs := make([]string, 0, maxSkippedDownloadSongLabels)
 		for _, song := range songs {
-			if isLocalMusicSource(song.Source) {
-				local++
-				continue
-			}
 			if strings.TrimSpace(song.ID) == "" || strings.TrimSpace(song.Source) == "" {
 				skippedInvalid++
 				if len(skippedSongs) < maxSkippedDownloadSongLabels {
@@ -122,7 +117,7 @@ func registerDownloadContainerRoute(api *gin.RouterGroup, queue *core.DownloadQu
 				c.JSON(400, gin.H{"error": message, "skipped_invalid": skippedInvalid, "skipped_songs": skippedSongs})
 				return
 			}
-			c.JSON(400, gin.H{"error": "歌单中均为已有本地音乐，无需重复下载"})
+			c.JSON(400, gin.H{"error": "歌单中没有可加入下载队列的歌曲"})
 			return
 		}
 		added, err := queue.Enqueue(req.RequestID, inputs)
@@ -134,7 +129,6 @@ func registerDownloadContainerRoute(api *gin.RouterGroup, queue *core.DownloadQu
 			"added":           added,
 			"existing":        len(inputs) - added,
 			"total":           len(songs),
-			"skipped_local":   local,
 			"skipped_invalid": skippedInvalid,
 			"skipped_songs":   skippedSongs,
 		})

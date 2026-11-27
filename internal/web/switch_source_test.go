@@ -71,7 +71,7 @@ func TestAppJSAutoSwitchInvalidSources(t *testing.T) {
 		`delete card.dataset.previewOnly`,
 		`card.dataset.previewOnly === "1"`,
 		`tag-success tag-preview`,
-		`试听可用，不会自动换源`,
+		`仅提供预览片段，不会自动换源`,
 		`const requestIsStale =`,
 		`queueInspectSong(card, 0)`,
 		`prepareInspectRetry(card, retryDelay)`,

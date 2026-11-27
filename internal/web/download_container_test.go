@@ -152,7 +152,7 @@ func TestDownloadWholeAlbumCarriesCreatorAsAlbumArtist(t *testing.T) {
 		t.Fatalf("Track 2 should preserve explicit album artist, got %q", got["Track 2"])
 	}
 }
-func TestDownloadManualCollectionSkipsLocalAudioAndIncludesAllPages(t *testing.T) {
+func TestDownloadManualCollectionHidesLegacyLocalAudioAndIncludesAllPages(t *testing.T) {
 	r, q := setupContainerTests(t)
 	col := Collection{Name: "Manual"}
 	if err := db.Create(&col).Error; err != nil {
@@ -163,9 +163,9 @@ func TestDownloadManualCollectionSkipsLocalAudioAndIncludesAllPages(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	db.Create(&SavedSong{CollectionID: col.ID, SongID: "existing-local", Source: "local", Name: "Local"})
+	db.Create(&SavedSong{CollectionID: col.ID, SongID: "legacy-local", Source: "local", Name: "Legacy Local"})
 	w := containerRequest(r, "/api/downloads/queue/container", downloadContainerRequest{RequestID: "manual", Kind: "collection", ID: fmt.Sprint(col.ID)})
-	if w.Code != 202 || !bytes.Contains(w.Body.Bytes(), []byte(`"skipped_local":1`)) {
+	if w.Code != 202 || bytes.Contains(w.Body.Bytes(), []byte("legacy-local")) {
 		t.Fatal(w.Code, w.Body.String())
 	}
 	_, total, _, err := q.List(1, 50, "")

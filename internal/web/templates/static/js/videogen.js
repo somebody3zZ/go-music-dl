@@ -777,7 +777,7 @@
     }
 
     // =================================================================
-    // 网页主播放界面
+    // 网页视频生成预览界面
     // =================================================================
     const lyricTimeRe = /\[(\d+):(\d+)\.(\d{1,3})\]/g;
     const fallbackLineDuration = 1200;
@@ -1021,15 +1021,46 @@
 
     window.VideoGen = {
       data: null, customVisual: null, lyricTimes: [], lyricRaw: [], lyricGroups: [], lyricMode: 'line', lastActiveIndex: -1,
-      audioCtx: null, analyser: null, sourceNode: null, localSourceNode: null,
+      audioCtx: null, analyser: null, sourceNode: null,
       _audioRoutingConnected: false, _localSourceConnected: false,
       isPlaying: false, rtCanvas: null, rtCtx: null, animationId: null, isVideoBg: false,
       resizeObserver: null, isDraggingProgress: false, lyricsAnimationId: null,
       
       // 本地音频支持
-      isLocalAudio: false, localAudio: null, _currentAudioEl: null, _currentLocalAudioFile: null,
+      isLocalAudio: false, localAudio: null, onlineAudio: null, _currentAudioEl: null, _currentLocalAudioFile: null,
 
       apTimeHandler: null, apPlayHandler: null, apPauseHandler: null, apEndHandler: null,
+
+      getAudioEl: function() {
+          return this.isLocalAudio ? this.localAudio : this.onlineAudio;
+      },
+
+      ensureOnlineAudio: function() {
+          if (!this.data || !this.data.id || !this.data.source) return null;
+          if (!this.onlineAudio) {
+              this.onlineAudio = document.createElement("audio");
+              this.onlineAudio.crossOrigin = "anonymous";
+              this.onlineAudio.preload = "auto";
+          }
+          if (typeof window.buildBrowserDownloadURL === "function") {
+              const src = window.buildBrowserDownloadURL(
+                  this.data.id,
+                  this.data.source,
+                  this.data.name || "",
+                  this.data.artist || "",
+                  this.data.album || "",
+                  this.data.cover || "",
+                  typeof window.serializeSongExtra === "function"
+                      ? window.serializeSongExtra(this.data.extra)
+                      : (this.data.extra || ""),
+              );
+              if (this.onlineAudio.getAttribute("src") !== src) {
+                  this.onlineAudio.src = src;
+                  this.onlineAudio.load();
+              }
+          }
+          return this.onlineAudio;
+      },
   
       formatTime: function(s) {
           if (isNaN(s) || !isFinite(s)) return "00:00";
@@ -1040,10 +1071,9 @@
       // === 新增：音量控制相关方法 ===
       setVolume: function(vol) {
           const normalized = Math.min(1, Math.max(0, Number(vol) || 0));
-          if (this.isLocalAudio && this.localAudio) {
-              this.localAudio.volume = normalized;
-          } else if (window.ap) {
-              window.ap.volume && window.ap.volume(normalized, true);
+          const audio = this.getAudioEl();
+          if (audio) {
+              audio.volume = normalized;
           }
           const bar = document.getElementById('vg-volume-bar');
           if (bar) bar.style.setProperty('--vg-volume-progress', `${normalized * 100}%`);
@@ -1127,9 +1157,7 @@
           const canDownload = Boolean(
               song?.id &&
               song?.source &&
-              typeof window.buildDownloadURL === 'function' &&
-              typeof window.isLocalMusicSourceValue === 'function' &&
-              !window.isLocalMusicSourceValue(song.source)
+              typeof window.buildDownloadURL === 'function'
           );
           if (canDownload) {
               download.href = window.buildDownloadURL(
@@ -1158,10 +1186,9 @@
 
       playbackRate: 1,
       getCurrentPlaybackRate: function() {
-          if (typeof window.getPlayerPlaybackRate === 'function') {
-              const shared = Number(window.getPlayerPlaybackRate());
-              if (Number.isFinite(shared) && shared > 0) return shared;
-          }
+          const audio = this.getAudioEl();
+          const current = Number(audio && audio.playbackRate);
+          if (Number.isFinite(current) && current > 0) return current;
           return Number(this.playbackRate) || 1;
       },
       toggleSpeedMenu: function(event) {
@@ -1176,14 +1203,7 @@
               : [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3];
           const normalized = allowed.includes(Number(rate)) ? Number(rate) : 1;
           this.playbackRate = normalized;
-          if (typeof window.setPlayerPlaybackRate === 'function') {
-              window.setPlayerPlaybackRate(normalized);
-          } else {
-              const audio = this.isLocalAudio ? this.localAudio : (window.ap && window.ap.audio);
-              if (audio) audio.playbackRate = normalized;
-          }
-          if (this.localAudio) this.localAudio.playbackRate = normalized;
-          const audio = this.isLocalAudio ? this.localAudio : (window.ap && window.ap.audio);
+          const audio = this.getAudioEl();
           if (audio) audio.playbackRate = normalized;
           const button = document.getElementById('vg-speed-button');
           if (button) button.textContent = `${this.playbackRate}x`;
@@ -1276,7 +1296,7 @@
             document.getElementById("vg-artist").textContent = "";
             this.data.artist = "";
 
-            if (window.ap && !window.ap.audio.paused) window.ap.pause();
+            if (this.onlineAudio && !this.onlineAudio.paused) this.onlineAudio.pause();
             
             this.attachEvents(this.localAudio);
             this.localAudio.play();
@@ -1315,7 +1335,6 @@
         if (!this.apTimeHandler) {
             this.apTimeHandler = () => this.syncLyrics();
             this.apPlayHandler = () => { 
-                if (!this.isLocalAudio && window.currentPlayingId !== this.data.id) return;
                 this.isPlaying = true; this.updatePlayUI(); this.initAudioContext(); this.startRealtimeVisualizer(); this.startLyricsLoop();
                 const b = document.getElementById("vg-bg-video"), c = document.getElementById("vg-cover-video");
                 if(b?.style.display !== 'none') b.play().catch(()=>{}); if(c?.style.display !== 'none') c.play().catch(()=>{});
@@ -1356,10 +1375,11 @@
         document.getElementById("vg-title").textContent = songData.name;
         document.getElementById("vg-artist").textContent = songData.artist;
 
-        if (window.ap && window.ap.audio) {
-            this.isPlaying = (window.currentPlayingId === songData.id) && !window.ap.audio.paused;
+        const onlineAudio = this.ensureOnlineAudio();
+        if (onlineAudio) {
+            this.isPlaying = !onlineAudio.paused;
             this.updatePlayUI();
-            this.attachEvents(window.ap.audio);
+            this.attachEvents(onlineAudio);
         }
         this.setPlaybackRate(this.playbackRate);
         
@@ -1368,7 +1388,7 @@
         sb.oninput = (e) => {
             this.isDraggingProgress = true;
             e.target.style.setProperty('--vg-progress', `${Number(e.target.value) || 0}%`);
-            let audioEl = this.isLocalAudio ? this.localAudio : (window.ap && window.ap.audio);
+            let audioEl = this.getAudioEl();
             if (audioEl && audioEl.duration > 0) {
                 document.getElementById('vg-time-current').textContent = this.formatTime((e.target.value / 100) * audioEl.duration);
             }
@@ -1377,26 +1397,12 @@
             this.isDraggingProgress = false;
             let targetPercent = e.target.value / 100;
 
-            if (this.isLocalAudio) {
-                if (this.localAudio.duration) this.localAudio.currentTime = targetPercent * this.localAudio.duration;
+            const audioEl = this.getAudioEl();
+            if (audioEl && audioEl.duration > 0) {
+                audioEl.currentTime = targetPercent * audioEl.duration;
                 this.syncLyrics();
-                if (this.localAudio.paused) this.localAudio.play();
-            } else {
-                if (window.currentPlayingId === this.data.id) {
-                    if (window.ap && window.ap.audio && window.ap.audio.duration) {
-                        window.ap.seek(targetPercent * window.ap.audio.duration);
-                        this.syncLyrics();
-                        if (window.ap.audio.paused) window.ap.play();
-                    }
-                } else {
-                    if (typeof window.playAllAndJumpToId === 'function') {
-                        window.playAllAndJumpToId(this.data.id);
-                        const onCanPlay = () => {
-                            if (window.ap && window.ap.audio && window.ap.audio.duration) window.ap.seek(targetPercent * window.ap.audio.duration);
-                            window.ap.audio.removeEventListener('canplay', onCanPlay);
-                        };
-                        window.ap.audio.addEventListener('canplay', onCanPlay);
-                    }
+                if (audioEl.paused) {
+                    audioEl.play().catch(() => {});
                 }
             }
         };
@@ -1405,10 +1411,9 @@
         const vb = document.getElementById('vg-volume-bar');
         if (vb) {
             let initialVol = 0.7;
-            if (this.isLocalAudio && this.localAudio) {
-                initialVol = this.localAudio.volume;
-            } else if (window.ap && window.ap.audio) {
-                initialVol = window.ap.audio.volume || initialVol;
+            const currentAudio = this.getAudioEl();
+            if (currentAudio) {
+                initialVol = currentAudio.volume || initialVol;
             }
             vb.value = initialVol * 100;
             const vt = document.getElementById('vg-vol-text'); if (vt) vt.textContent = Math.round(initialVol * 100) + '%';
@@ -1480,23 +1485,10 @@
             }
 
             d.onclick = () => { 
-                if (this.isLocalAudio) {
-                    this.localAudio.currentTime = t;
-                    if (this.localAudio.paused) this.localAudio.play();
-                } else {
-                    if (window.currentPlayingId === this.data.id) {
-                        if (window.ap && window.ap.audio) { window.ap.seek(t); if (window.ap.audio.paused) window.ap.play(); }
-                    } else {
-                        if (typeof window.playAllAndJumpToId === 'function') {
-                            window.playAllAndJumpToId(this.data.id);
-                            const onCanPlay = () => {
-                                if (window.ap && window.ap.audio) window.ap.seek(t);
-                                window.ap.audio.removeEventListener('canplay', onCanPlay);
-                            };
-                            window.ap.audio.addEventListener('canplay', onCanPlay);
-                        }
-                    }
-                }
+                const audioEl = this.getAudioEl();
+                if (!audioEl) return;
+                audioEl.currentTime = t;
+                if (audioEl.paused) audioEl.play().catch(() => {});
             };
             box.appendChild(d);
         });
@@ -1511,7 +1503,8 @@
       },
 
       prepareAudioRouting: function(options = {}) {
-          if (!window.ap || !window.ap.audio) return false;
+          const audioEl = this.getAudioEl();
+          if (!audioEl) return false;
           const AudioContextClass = window.AudioContext || window.webkitAudioContext;
           if (!AudioContextClass) return false;
           try {
@@ -1522,7 +1515,7 @@
                   this.analyser.smoothingTimeConstant = 0.65;
               }
               if (!this.sourceNode) {
-                  this.sourceNode = this.audioCtx.createMediaElementSource(window.ap.audio);
+                  this.sourceNode = this.audioCtx.createMediaElementSource(audioEl);
               }
               if (!this._audioRoutingConnected) {
                   this.sourceNode.connect(this.analyser);
@@ -1553,14 +1546,14 @@
       connectAudioSource: function() {
           if (!this.prepareAudioRouting()) return false;
           try {
-              if (this.isLocalAudio) {
-                  if (!this.localSourceNode && this.localAudio) {
-                      this.localSourceNode = this.audioCtx.createMediaElementSource(this.localAudio);
-                  }
-                  if (this.localSourceNode && !this._localSourceConnected) {
-                      this.localSourceNode.connect(this.analyser);
-                      this._localSourceConnected = true;
-                  }
+              const audioEl = this.getAudioEl();
+              if (!audioEl) return false;
+              if (!this.sourceNode) {
+                  this.sourceNode = this.audioCtx.createMediaElementSource(audioEl);
+              }
+              if (this.analyser && !this._localSourceConnected) {
+                  this.sourceNode.connect(this.analyser);
+                  this._localSourceConnected = true;
               }
               return true;
           } catch(e) {
@@ -1624,29 +1617,34 @@
         }
       },
   
-            // === 新增：上一首 / 下一首 ===
+            // === 上一首 / 下一首 ===
             playPrev: function() {
-                    if (this.isLocalAudio) return alert("本地预览模式下无法切换歌曲");
-                    if (window.ap && window.ap.list && window.ap.list.audios && window.ap.list.audios.length > 0) {
-                            window.ap.skipBack && window.ap.skipBack();
-                            if (window.ap.audio && window.ap.audio.paused) window.ap.play();
-                    }
+                    if (!this.skipTrack(-1)) alert("本地预览模式下无法切换歌曲");
             },
             playNext: function() {
-                    if (this.isLocalAudio) return alert("本地预览模式下无法切换歌曲");
-                    if (window.ap && window.ap.list && window.ap.list.audios && window.ap.list.audios.length > 0) {
-                            window.ap.skipForward && window.ap.skipForward();
-                            if (window.ap.audio && window.ap.audio.paused) window.ap.play();
-                    }
+                    if (!this.skipTrack(1)) alert("本地预览模式下无法切换歌曲");
+            },
+
+            skipTrack: function(offset) {
+                    if (this.isLocalAudio || !this.data) return false;
+                    const cards = Array.from(document.querySelectorAll(".song-card"));
+                    const index = cards.findIndex((card) => card.dataset.id === String(this.data.id) && card.dataset.source === String(this.data.source));
+                    if (index < 0) return false;
+                    const target = cards[index + offset];
+                    if (!target) return false;
+                    const song = typeof window.songFromCard === "function" ? window.songFromCard(target) : null;
+                    if (!song) return false;
+                    this.open(song);
+                    return true;
             },
 
             togglePlay: function () {
-                if (this.isLocalAudio && this.localAudio) {
-                        this.localAudio.paused ? this.localAudio.play() : this.localAudio.pause();
+                const audio = this.getAudioEl();
+                if (!audio) return;
+                if (audio.paused) {
+                    audio.play().catch(() => {});
                 } else {
-                        if (!this.data || !window.ap) return;
-                        if (window.currentPlayingId === this.data.id) window.ap.toggle();
-                        else if (typeof window.playAllAndJumpToId === 'function') window.playAllAndJumpToId(this.data.id);
+                    audio.pause();
                 }
             },
 
@@ -1657,9 +1655,8 @@
             },
 
       syncLyrics: function () {
-        const audioEl = this.isLocalAudio ? this.localAudio : (window.ap && window.ap.audio);
+        const audioEl = this.getAudioEl();
         if (!audioEl) return;
-        if (!this.isLocalAudio && window.currentPlayingId !== this.data.id) return;
         
         const ct = audioEl.currentTime, dur = audioEl.duration || 0;
         

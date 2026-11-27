@@ -4,7 +4,7 @@
         <div class="modal-header">
             <div>
                 <h3>系统设置</h3>
-                <p class="settings-modal-subtitle">分类管理播放体验、下载同步与平台 Cookie</p>
+                <p class="settings-modal-subtitle">分类管理外观、下载同步与平台 Cookie</p>
             </div>
             <div class="modal-close" onclick="closeSystemConfig()"><i class="fa-solid fa-xmark"></i></div>
         </div>
@@ -22,14 +22,6 @@
             </div>
 
             <section id="settings-panel-general" class="settings-tab-panel" role="tabpanel" aria-labelledby="settings-tab-general" data-settings-panel="general">
-                <div class="cookie-item setting-item">
-                    <label class="setting-toggle" for="setting-floating-lyrics">
-                        <input type="checkbox" id="setting-floating-lyrics">
-                        <span class="setting-switch" aria-hidden="true"></span>
-                        <span class="setting-toggle-text">播放音乐时显示悬浮歌词</span>
-                    </label>
-                    <p class="setting-hint">关闭后，播放音乐时不显示底部悬浮歌词。</p>
-                </div>
                 <div class="cookie-item setting-item appearance-settings">
                     <div class="settings-section-heading">
                         <span class="settings-section-icon"><i class="fa-solid fa-palette"></i></span>
@@ -54,13 +46,6 @@
                                 <span class="color-setting-value" id="setting-accent-color-value">#10b981</span>
                             </span>
                         </label>
-                        <label for="setting-lyric-highlight-color">
-                            歌词高亮色
-                            <span class="color-setting-row">
-                                <input type="color" id="setting-lyric-highlight-color" value="#10b981" aria-label="自定义歌词高亮色">
-                                <span class="color-setting-value" id="setting-lyric-highlight-color-value">#10b981</span>
-                            </span>
-                        </label>
                     </div>
                     <div class="accent-presets" aria-label="主色预设">
                         <button type="button" class="accent-preset" data-accent-preset="#10b981" aria-label="翡翠绿" aria-pressed="true" style="--swatch:#10b981"></button>
@@ -69,83 +54,6 @@
                         <button type="button" class="accent-preset" data-accent-preset="#f97316" aria-label="暖橙" aria-pressed="false" style="--swatch:#f97316"></button>
                         <button type="button" class="accent-preset" data-accent-preset="#ec4899" aria-label="玫红" aria-pressed="false" style="--swatch:#ec4899"></button>
                     </div>
-                </div>
-                <div class="cookie-item setting-item lyric-appearance-settings">
-                    <div class="settings-section-heading">
-                        <span class="settings-section-icon"><i class="fa-solid fa-font"></i></span>
-                        <span>
-                            <strong>歌词字体</strong>
-                            <small>同时应用到播放器歌词和底部悬浮歌词</small>
-                        </span>
-                    </div>
-                    <div class="lyric-appearance-controls">
-                        <label for="setting-lyric-font-family">
-                            字体
-                            <select id="setting-lyric-font-family">
-                                <option value="system">系统默认</option>
-                                <option value="sans">现代黑体</option>
-                                <option value="serif">宋体 / 衬线</option>
-                                <option value="yahei">微软雅黑</option>
-                                <option value="pingfang">苹方</option>
-                                <option value="source-han">思源黑体 / Noto Sans CJK</option>
-                                <option value="lxgw">霞鹜文楷 / 楷体</option>
-                            </select>
-                        </label>
-                        <label for="setting-lyric-font-size">
-                            字号 <output id="setting-lyric-font-size-value" for="setting-lyric-font-size">24 px</output>
-                            <input type="range" id="setting-lyric-font-size" min="14" max="48" step="1" value="24">
-                        </label>
-                    </div>
-                    <div id="setting-lyric-font-preview" class="lyric-font-preview" aria-live="polite">
-                        示例歌词 · 让每一句都清晰可见
-                    </div>
-                </div>
-                <div class="cookie-item setting-item shortcut-settings">
-                    <div class="settings-section-heading">
-                        <span class="settings-section-icon"><i class="fa-solid fa-keyboard"></i></span>
-                        <span>
-                            <strong>应用内全局快捷键</strong>
-                            <small>焦点不在输入框且未打开弹窗时生效</small>
-                        </span>
-                    </div>
-                    <div class="shortcut-settings-list">
-                        <div class="shortcut-setting-row">
-                            <label for="setting-shortcut-play-pause">播放 / 暂停</label>
-                            <div class="shortcut-capture-control">
-                                <input type="text" id="setting-shortcut-play-pause" data-shortcut-input readonly autocomplete="off" placeholder="未设置">
-                                <button type="button" class="shortcut-clear-btn" data-shortcut-clear="setting-shortcut-play-pause" title="清除播放 / 暂停快捷键"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                        </div>
-                        <div class="shortcut-setting-row">
-                            <label for="setting-shortcut-previous">上一首</label>
-                            <div class="shortcut-capture-control">
-                                <input type="text" id="setting-shortcut-previous" data-shortcut-input readonly autocomplete="off" placeholder="未设置">
-                                <button type="button" class="shortcut-clear-btn" data-shortcut-clear="setting-shortcut-previous" title="清除上一首快捷键"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                        </div>
-                        <div class="shortcut-setting-row">
-                            <label for="setting-shortcut-next">下一首</label>
-                            <div class="shortcut-capture-control">
-                                <input type="text" id="setting-shortcut-next" data-shortcut-input readonly autocomplete="off" placeholder="未设置">
-                                <button type="button" class="shortcut-clear-btn" data-shortcut-clear="setting-shortcut-next" title="清除下一首快捷键"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                        </div>
-                        <div class="shortcut-setting-row">
-                            <label for="setting-shortcut-seek-back">后退 10 秒</label>
-                            <div class="shortcut-capture-control">
-                                <input type="text" id="setting-shortcut-seek-back" data-shortcut-input readonly autocomplete="off" placeholder="未设置">
-                                <button type="button" class="shortcut-clear-btn" data-shortcut-clear="setting-shortcut-seek-back" title="清除后退快捷键"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                        </div>
-                        <div class="shortcut-setting-row">
-                            <label for="setting-shortcut-seek-forward">前进 10 秒</label>
-                            <div class="shortcut-capture-control">
-                                <input type="text" id="setting-shortcut-seek-forward" data-shortcut-input readonly autocomplete="off" placeholder="未设置">
-                                <button type="button" class="shortcut-clear-btn" data-shortcut-clear="setting-shortcut-seek-forward" title="清除前进快捷键"><i class="fa-solid fa-xmark"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                    <p id="setting-shortcut-status" class="setting-hint shortcut-settings-hint" aria-live="polite">点击输入框后按下组合键；Backspace / Delete 清空，Esc 取消。PageUp / PageDown 保留给列表翻页。</p>
                 </div>
                 <div class="cookie-item">
                     <label for="setting-web-page-size">Web 每页条数</label>
@@ -222,14 +130,14 @@
                         <span class="setting-switch" aria-hidden="true"></span>
                         <span class="setting-toggle-text">下载时内嵌元数据（封面、歌词）</span>
                     </label>
-                    <p class="setting-hint">影响“保存到本地目录”和“浏览器下载”两种方式；播放始终使用流式下载，不内嵌元数据。</p>
+                    <p class="setting-hint">影响“保存到本地目录”和“浏览器下载”两种方式。</p>
                 </div>
                 <div class="cookie-item">
                     <label>默认音质</label>
                     <div id="setting-audio-quality-sources" class="audio-quality-source-list"
                          data-source-order="{{range $index, $source := .AllSources}}{{if $index}},{{end}}{{$source}}{{end}}"
                          aria-describedby="setting-default-audio-quality-hint"></div>
-                    <p id="setting-default-audio-quality-hint" class="setting-hint" style="margin-left: 0;">全部音质档位始终显示；灰色档位表示当前 Cookie 不可用。单曲缺少所选档位时会自动向下回退到可播放档位。</p>
+                    <p id="setting-default-audio-quality-hint" class="setting-hint" style="margin-left: 0;">全部音质档位始终显示；灰色档位表示当前 Cookie 不可用。单曲缺少所选档位时会自动向下回退到可用档位。</p>
                 </div>
                 <div class="cookie-item setting-item">
                     <label class="setting-toggle" for="setting-download-lyrics-to-local">
@@ -281,14 +189,6 @@
                     </select>
                     <p class="setting-hint" style="margin-left: 0;">下载完成、失败和批量下载提示会自动关闭，仍可随时手动关闭。</p>
                 </div>
-                <div class="cookie-item setting-item">
-                    <label class="setting-toggle" for="setting-auto-cache-on-play">
-                        <input type="checkbox" id="setting-auto-cache-on-play">
-                        <span class="setting-switch" aria-hidden="true"></span>
-                        <span class="setting-toggle-text">播放时自动缓存本地音乐</span>
-                    </label>
-                    <p class="setting-hint">开启后，在线歌曲开始播放时会后台保存到本地下载目录；默认关闭，避免持续占用储存空间。</p>
-                </div>
                 <div class="cookie-item setting-item search-filter-settings">
                     <div class="settings-section-heading">
                         <span class="settings-section-icon"><i class="fa-solid fa-filter"></i></span>
@@ -313,9 +213,9 @@
                     <label class="setting-toggle" for="setting-filter-short-tracks">
                         <input type="checkbox" id="setting-filter-short-tracks">
                         <span class="setting-switch" aria-hidden="true"></span>
-                        <span class="setting-toggle-text">过滤试听版和 60 秒及以下歌曲</span>
+                        <span class="setting-toggle-text">过滤预览版和 60 秒及以下歌曲</span>
                     </label>
-                    <p class="setting-hint">同时识别平台返回的试听 / VIP 播放限制；时长未知（0 秒）的正常条目会保留。</p>
+                    <p class="setting-hint">同时识别平台返回的预览 / VIP 限制；时长未知（0 秒）的正常条目会保留。</p>
                 </div>
                 <div class="cookie-item setting-item">
                     <label class="setting-toggle" for="setting-normalize-chinese-variants">
@@ -371,7 +271,6 @@
                 </div>
                 <div class="cookie-list">
                     {{ range $source := .AllSources }}
-                    {{ if ne $source "local" }}
                     <div class="cookie-item">
                         <label>{{ $source }}</label>
                         <div class="cookie-input-row">
@@ -393,11 +292,8 @@
                         <p id="cookie-hint-{{$source}}" class="setting-hint cookie-source-hint">
                             手动获取：登录 <a href="{{.LoginURL}}" target="_blank" rel="noopener noreferrer">{{ index $.SourceDescriptions $source }}</a>，在开发者工具“网络”面板筛选 <code>{{.Domain}}</code> 的请求并复制完整 Cookie。{{.Hint}}
                         </p>
-                        {{ else }}
-                        <p id="cookie-hint-{{$source}}" class="setting-hint cookie-source-hint">本地音乐直接从下载目录读取文件，不需要 Cookie。</p>
                         {{ end }}
                     </div>
-                    {{ end }}
                     {{ end }}
                 </div>
             </section>
@@ -406,64 +302,6 @@
                 <button type="button" id="settings-save-button" class="btn-save" onclick="saveCookies()">保存设置</button>
             </div>
         </div>
-    </div>
-</div>
-
-<div id="scheduledPlaybackModal" class="modal-overlay scheduled-playback-overlay">
-    <div class="modal scheduled-playback-modal" role="dialog" aria-modal="true" aria-labelledby="scheduled-playback-title" aria-describedby="scheduled-playback-description">
-        <div class="modal-header">
-            <div>
-                <h3 id="scheduled-playback-title"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i> 定时停止</h3>
-                <p id="scheduled-playback-description" class="scheduled-playback-subtitle">到指定时间自动暂停播放，保留当前播放清单</p>
-            </div>
-            <button type="button" class="modal-close" onclick="closeScheduledPlaybackModal()" aria-label="关闭定时停止设置">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-        </div>
-        <form id="scheduled-playback-form" class="modal-body scheduled-playback-body" onsubmit="return saveScheduledPlayback(event)">
-            <div class="scheduled-playback-status" aria-live="polite">
-                <span class="scheduled-playback-status-icon"><i class="fa-solid fa-stopwatch" aria-hidden="true"></i></span>
-                <span>
-                    <strong id="scheduled-playback-status-title">尚未设置定时停止</strong>
-                    <small id="scheduled-playback-status-copy">选择时间后，播放器会在到点时自动暂停，播放清单会保留。</small>
-                </span>
-            </div>
-
-            <div class="scheduled-playback-fields">
-                <label for="scheduled-playback-time">
-                    停止时间
-                    <input type="time" id="scheduled-playback-time" step="60" required>
-                </label>
-            </div>
-
-            <div class="scheduled-playback-presets" aria-label="快速设置停止时间">
-                <button type="button" class="btn-pill" data-scheduled-playback-minutes="5" aria-pressed="false">5 分钟后</button>
-                <button type="button" class="btn-pill" data-scheduled-playback-minutes="15" aria-pressed="false">15 分钟后</button>
-                <button type="button" class="btn-pill" data-scheduled-playback-minutes="30" aria-pressed="false">30 分钟后</button>
-                <button type="button" class="btn-pill" data-scheduled-playback-minutes="60" aria-pressed="false">1 小时后</button>
-            </div>
-
-            <div id="scheduled-playback-active" class="scheduled-playback-active" hidden>
-                <span>
-                    <strong id="scheduled-playback-active-target"></strong>
-                    <small id="scheduled-playback-active-countdown"></small>
-                </span>
-                <button type="button" class="btn-pill btn-pill-danger" onclick="cancelScheduledPlayback()">
-                    <i class="fa-solid fa-ban" aria-hidden="true"></i> 取消定时
-                </button>
-            </div>
-
-            <p class="setting-hint scheduled-playback-hint">
-                定时任务保存在当前设备，刷新页面后会恢复。网页或桌面端需要保持运行；若所选时间已经过去，将在明天同一时间暂停。
-            </p>
-
-            <div class="scheduled-playback-actions">
-                <button type="button" class="btn-pill" onclick="closeScheduledPlaybackModal()">关闭</button>
-                <button type="submit" class="btn-pill btn-pill-primary">
-                    <i class="fa-solid fa-check" aria-hidden="true"></i> 设置停止
-                </button>
-            </div>
-        </form>
     </div>
 </div>
 
@@ -595,31 +433,6 @@
             <div id="download-records-list" class="utility-modal-list download-records-list"></div>
             <nav id="download-records-pagination" class="utility-modal-pagination" aria-label="下载记录分页"></nav>
             </section>
-        </div>
-    </div>
-</div>
-
-<!-- 播放历史弹窗 -->
-<div id="playbackHistoryModal" class="modal-overlay utility-modal-overlay">
-    <div class="modal utility-modal playback-history-modal">
-        <div class="modal-header">
-            <div>
-                <h3><i class="fa-solid fa-clock"></i> 播放历史</h3>
-                <p class="utility-modal-subtitle">此设备最近播放过的歌曲</p>
-            </div>
-            <div class="modal-close" onclick="closePlaybackHistoryModal()"><i class="fa-solid fa-xmark"></i></div>
-        </div>
-        <div class="modal-body">
-            <div class="utility-modal-toolbar">
-                <span id="playback-history-count" class="utility-modal-count">暂无播放记录</span>
-                <div class="utility-modal-actions">
-                    <button type="button" class="btn-pill btn-pill-danger" onclick="clearPlaybackHistory()">
-                        <i class="fa-solid fa-trash-can"></i> 清空历史
-                    </button>
-                </div>
-            </div>
-            <div id="playback-history-list" class="utility-modal-list playback-history-list"></div>
-            <nav id="playback-history-pagination" class="utility-modal-pagination" aria-label="播放历史分页"></nav>
         </div>
     </div>
 </div>

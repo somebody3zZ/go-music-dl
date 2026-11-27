@@ -226,7 +226,7 @@ func TestManualCollectionSongsEndpointSupportsBatchDelete(t *testing.T) {
 
 	saved := []SavedSong{
 		{CollectionID: collection.ID, SongID: "song-1", Source: "qq", Name: "Song One"},
-		{CollectionID: collection.ID, SongID: "song-2", Source: localMusicSource, Name: "Song Two"},
+		{CollectionID: collection.ID, SongID: "song-2", Source: "netease", Name: "Song Two"},
 		{CollectionID: collection.ID, SongID: "song-3", Source: "netease", Name: "Song Three"},
 	}
 	if err := db.Create(&saved).Error; err != nil {
@@ -234,7 +234,7 @@ func TestManualCollectionSongsEndpointSupportsBatchDelete(t *testing.T) {
 	}
 
 	router := newCollectionTestRouter()
-	body := bytes.NewBufferString(`{"songs":[{"id":"song-1","source":"qq"},{"id":"song-2","source":"local"}]}`)
+	body := bytes.NewBufferString(`{"songs":[{"id":"song-1","source":"qq"},{"id":"song-2","source":"netease"}]}`)
 	req := httptest.NewRequest(http.MethodDelete, fmt.Sprintf("%s/collections/%d/songs", RoutePrefix, collection.ID), body)
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

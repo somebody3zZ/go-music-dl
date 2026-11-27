@@ -2,7 +2,6 @@ package core
 
 import (
 	"encoding/json"
-	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -111,9 +110,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	if defaults.WebDAVDir != DefaultWebDAVDir {
 		t.Fatalf("default WebDAVDir mismatch: got %q want %q", defaults.WebDAVDir, DefaultWebDAVDir)
 	}
-	if defaults.DisableFloatingLyrics {
-		t.Fatalf("default DisableFloatingLyrics should be false")
-	}
 	if defaults.WebPageSize != DefaultWebPageSize {
 		t.Fatalf("default WebPageSize mismatch: got %d want %d", defaults.WebPageSize, DefaultWebPageSize)
 	}
@@ -134,9 +130,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	}
 	if !defaults.AutoSwitchInvalidSources {
 		t.Fatalf("default AutoSwitchInvalidSources should be true")
-	}
-	if defaults.AutoCacheOnPlay {
-		t.Fatalf("default AutoCacheOnPlay should be false")
 	}
 	if defaults.FilterVersionKeywords || defaults.FilterShortTracks {
 		t.Fatalf("default search filters should be disabled: %#v", defaults)
@@ -168,18 +161,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	if defaults.VgExportVideo {
 		t.Fatalf("default VgExportVideo should be false")
 	}
-	if defaults.ShortcutPlayPause != DefaultShortcutPlayPause {
-		t.Fatalf("default ShortcutPlayPause mismatch: got %q want %q", defaults.ShortcutPlayPause, DefaultShortcutPlayPause)
-	}
-	if defaults.ShortcutPrevious != "" || defaults.ShortcutNext != "" || defaults.ShortcutSeekBack != "" || defaults.ShortcutSeekForward != "" {
-		t.Fatalf("default optional playback shortcuts should be empty: %#v", defaults)
-	}
-	if defaults.LyricFontFamily != DefaultLyricFontFamily {
-		t.Fatalf("default LyricFontFamily mismatch: got %q want %q", defaults.LyricFontFamily, DefaultLyricFontFamily)
-	}
-	if defaults.LyricFontSize != DefaultLyricFontSize {
-		t.Fatalf("default LyricFontSize mismatch: got %d want %d", defaults.LyricFontSize, DefaultLyricFontSize)
-	}
 
 	if err := SaveWebSettings(WebSettings{
 		EmbedDownload:            true,
@@ -192,7 +173,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		WebDAVUsername:           "test",
 		WebDAVPassword:           "123456",
 		WebDAVDir:                "music",
-		DisableFloatingLyrics:    true,
 		WebPageSize:              100,
 		CliPageSize:              120,
 		DownloadConcurrency:      5,
@@ -200,7 +180,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		DefaultAudioQuality:      "MASTER",
 		AutoCheckUpdate:          false,
 		AutoSwitchInvalidSources: false,
-		AutoCacheOnPlay:          true,
 		FilterVersionKeywords:    true,
 		VersionFilterKeywords:    "Live; Demo",
 		FilterShortTracks:        true,
@@ -212,13 +191,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		VgChangeAudio:            true,
 		VgChangeLyric:            true,
 		VgExportVideo:            true,
-		ShortcutPlayPause:        DefaultShortcutPlayPause,
-		ShortcutPrevious:         "Ctrl+ArrowLeft",
-		ShortcutNext:             "Ctrl+ArrowRight",
-		ShortcutSeekBack:         "Ctrl+Shift+ArrowLeft",
-		ShortcutSeekForward:      "Ctrl+Shift+ArrowRight",
-		LyricFontFamily:          "pingfang",
-		LyricFontSize:            28,
 	}); err != nil {
 		t.Fatalf("save web settings: %v", err)
 	}
@@ -235,7 +207,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		WebDAVUsername:           "test",
 		WebDAVPassword:           "123456",
 		WebDAVDir:                "music",
-		DisableFloatingLyrics:    true,
 		WebPageSize:              100,
 		CliPageSize:              120,
 		DownloadConcurrency:      5,
@@ -244,7 +215,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		AudioQualityDefaults:     defaultAudioQualityDefaults(),
 		AutoCheckUpdate:          false,
 		AutoSwitchInvalidSources: false,
-		AutoCacheOnPlay:          true,
 		FilterVersionKeywords:    true,
 		VersionFilterKeywords:    "Live; Demo",
 		FilterShortTracks:        true,
@@ -256,16 +226,8 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		VgChangeAudio:            true,
 		VgChangeLyric:            true,
 		VgExportVideo:            true,
-		ShortcutPlayPause:        DefaultShortcutPlayPause,
-		ShortcutPrevious:         "Ctrl+ArrowLeft",
-		ShortcutNext:             "Ctrl+ArrowRight",
-		ShortcutSeekBack:         "Ctrl+Shift+ArrowLeft",
-		ShortcutSeekForward:      "Ctrl+Shift+ArrowRight",
-		LyricFontFamily:          "pingfang",
-		LyricFontSize:            28,
 		ThemeMode:                DefaultThemeMode,
 		AccentColor:              DefaultAccentColor,
-		LyricHighlightColor:      DefaultLyricHighlightColor,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("saved settings mismatch\ngot:  %#v\nwant: %#v", got, want)
@@ -284,9 +246,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	}
 	if got.DownloadFilenameTemplate != DefaultDownloadFilenameTemplate {
 		t.Fatalf("custom save should fallback DownloadFilenameTemplate to default: got %q want %q", got.DownloadFilenameTemplate, DefaultDownloadFilenameTemplate)
-	}
-	if got.DisableFloatingLyrics {
-		t.Fatalf("custom save should fallback DisableFloatingLyrics to default false: %#v", got)
 	}
 	if got.DownloadLyricsToLocal {
 		t.Fatalf("custom save should fallback DownloadLyricsToLocal to default false: %#v", got)
@@ -312,9 +271,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	if got.AutoSwitchInvalidSources {
 		t.Fatalf("custom save should keep AutoSwitchInvalidSources false when omitted: %#v", got)
 	}
-	if got.AutoCacheOnPlay {
-		t.Fatalf("custom save should keep AutoCacheOnPlay false when omitted: %#v", got)
-	}
 	if got.UpdateRepoURL != DefaultUpdateRepoURL {
 		t.Fatalf("custom save should fallback UpdateRepoURL to default: got %q want %q", got.UpdateRepoURL, DefaultUpdateRepoURL)
 	}
@@ -326,12 +282,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	}
 	if got.VgChangeCover || got.VgChangeAudio || got.VgChangeLyric || got.VgExportVideo {
 		t.Fatalf("custom save should fallback video generator settings to default false: %#v", got)
-	}
-	if got.ShortcutPlayPause != "" || got.ShortcutPrevious != "" || got.ShortcutNext != "" || got.ShortcutSeekBack != "" || got.ShortcutSeekForward != "" {
-		t.Fatalf("custom save should clear omitted shortcuts: %#v", got)
-	}
-	if got.LyricFontFamily != DefaultLyricFontFamily || got.LyricFontSize != DefaultLyricFontSize {
-		t.Fatalf("custom save should restore default lyric appearance: %#v", got)
 	}
 
 	absoluteDir := filepath.Join(baseDir, "downloads", "absolute")
@@ -373,16 +323,10 @@ func TestWebSettingsLegacyPayloadUsesCurrentSwitchDefaults(t *testing.T) {
 	if !got.AutoSwitchInvalidSources {
 		t.Fatalf("legacy settings should default AutoSwitchInvalidSources to true: %#v", got)
 	}
-	if got.AutoCacheOnPlay {
-		t.Fatalf("legacy settings should default AutoCacheOnPlay to false: %#v", got)
-	}
 	if got.DownloadLyricsToLocal {
 		t.Fatalf("legacy settings should default DownloadLyricsToLocal to false: %#v", got)
 	}
-	if got.ShortcutPlayPause != DefaultShortcutPlayPause || got.LyricFontFamily != DefaultLyricFontFamily || got.LyricFontSize != DefaultLyricFontSize {
-		t.Fatalf("legacy settings should receive playback setting defaults: %#v", got)
-	}
-	if got.ThemeMode != DefaultThemeMode || got.AccentColor != DefaultAccentColor || got.LyricHighlightColor != DefaultLyricHighlightColor {
+	if got.ThemeMode != DefaultThemeMode || got.AccentColor != DefaultAccentColor {
 		t.Fatalf("legacy settings should receive appearance defaults: %#v", got)
 	}
 	if got.DefaultAudioQuality != DefaultAudioQuality {
@@ -425,20 +369,18 @@ func TestWebSettingsAppearanceNormalizationAndPersist(t *testing.T) {
 	t.Cleanup(resetConfigStateForTest)
 
 	normalized := normalizeWebSettings(WebSettings{
-		ThemeMode:           "SYSTEM",
-		AccentColor:         " #AABBCC ",
-		LyricHighlightColor: "#12ef09",
+		ThemeMode:   "SYSTEM",
+		AccentColor: " #AABBCC ",
 	})
-	if normalized.ThemeMode != "system" || normalized.AccentColor != "#aabbcc" || normalized.LyricHighlightColor != "#12ef09" {
+	if normalized.ThemeMode != "system" || normalized.AccentColor != "#aabbcc" {
 		t.Fatalf("appearance normalization mismatch: %#v", normalized)
 	}
 
 	invalid := normalizeWebSettings(WebSettings{
-		ThemeMode:           "sepia",
-		AccentColor:         "red;display:none",
-		LyricHighlightColor: "#fff",
+		ThemeMode:   "sepia",
+		AccentColor: "red;display:none",
 	})
-	if invalid.ThemeMode != DefaultThemeMode || invalid.AccentColor != DefaultAccentColor || invalid.LyricHighlightColor != DefaultLyricHighlightColor {
+	if invalid.ThemeMode != DefaultThemeMode || invalid.AccentColor != DefaultAccentColor {
 		t.Fatalf("invalid appearance should fall back to defaults: %#v", invalid)
 	}
 
@@ -446,62 +388,8 @@ func TestWebSettingsAppearanceNormalizationAndPersist(t *testing.T) {
 		t.Fatalf("save appearance settings: %v", err)
 	}
 	got := GetWebSettings()
-	if got.ThemeMode != "system" || got.AccentColor != "#aabbcc" || got.LyricHighlightColor != "#12ef09" {
+	if got.ThemeMode != "system" || got.AccentColor != "#aabbcc" {
 		t.Fatalf("saved appearance mismatch: %#v", got)
-	}
-}
-
-func TestWebSettingsPlaybackShortcutsAndLyricAppearance(t *testing.T) {
-	baseDir := t.TempDir()
-	t.Setenv("MUSIC_DL_CONFIG_DB", filepath.Join(baseDir, "data", "settings.db"))
-	t.Setenv("MUSIC_DL_COOKIE_FILE", filepath.Join(baseDir, "data", "cookies.json"))
-	resetConfigStateForTest()
-	t.Cleanup(resetConfigStateForTest)
-
-	settings := WebSettings{
-		ShortcutPlayPause:   " control + spacebar ",
-		ShortcutPrevious:    "command+KeyK",
-		ShortcutNext:        "pgdn",
-		ShortcutSeekBack:    "Shift+ArrowLeft",
-		ShortcutSeekForward: "ArrowRight",
-		LyricFontFamily:     "SOURCE-HAN",
-		LyricFontSize:       100,
-	}
-	normalized := normalizeWebSettings(settings)
-	if normalized.ShortcutPlayPause != "Ctrl+Space" {
-		t.Fatalf("normalized play/pause shortcut = %q, want Ctrl+Space", normalized.ShortcutPlayPause)
-	}
-	if normalized.ShortcutPrevious != "Meta+K" {
-		t.Fatalf("normalized previous shortcut = %q, want Meta+K", normalized.ShortcutPrevious)
-	}
-	if normalized.ShortcutNext != "PageDown" {
-		t.Fatalf("normalized next shortcut = %q, want PageDown", normalized.ShortcutNext)
-	}
-	if normalized.LyricFontFamily != "source-han" || normalized.LyricFontSize != 48 {
-		t.Fatalf("normalized lyric appearance = %q/%d, want source-han/48", normalized.LyricFontFamily, normalized.LyricFontSize)
-	}
-
-	if err := SaveWebSettings(settings); !errors.Is(err, ErrInvalidWebSettings) {
-		t.Fatalf("reserved page shortcut should be rejected, got %v", err)
-	}
-
-	settings.ShortcutNext = "Ctrl+Space"
-	if err := SaveWebSettings(settings); !errors.Is(err, ErrInvalidWebSettings) {
-		t.Fatalf("duplicate shortcut should be rejected, got %v", err)
-	}
-
-	settings.ShortcutNext = "F9"
-	settings.LyricFontFamily = "unknown-font"
-	settings.LyricFontSize = 1
-	if err := SaveWebSettings(settings); err != nil {
-		t.Fatalf("save valid playback settings: %v", err)
-	}
-	got := GetWebSettings()
-	if got.ShortcutPlayPause != "Ctrl+Space" || got.ShortcutPrevious != "Meta+K" || got.ShortcutNext != "F9" {
-		t.Fatalf("saved shortcuts mismatch: %#v", got)
-	}
-	if got.LyricFontFamily != DefaultLyricFontFamily || got.LyricFontSize != 14 {
-		t.Fatalf("saved lyric appearance mismatch: got %q/%d", got.LyricFontFamily, got.LyricFontSize)
 	}
 }
 

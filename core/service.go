@@ -433,7 +433,13 @@ func sourceCookieHostAllowed(source, host string) bool {
 
 // SourceReferer 返回该音源请求使用的 Referer；没有时返回空串。
 func SourceReferer(source string) string {
-	return playbackReferer(source)
+	switch source {
+	case "netease":
+		return Ref_Netease
+	case "qq":
+		return "http://y.qq.com"
+	}
+	return ""
 }
 
 func BuildSourceRequest(method, urlStr, source, rangeHeader string) (*http.Request, error) {
@@ -697,8 +703,7 @@ func OpenBrowser(url string) {
 }
 
 func GetAllSourceNames() []string {
-	// UI surfaces share this order: online sources first, with local files last.
-	return []string{"netease", "qq", "local"}
+	return []string{"netease", "qq"}
 }
 
 func GetPlaylistSourceNames() []string {
@@ -718,22 +723,13 @@ func GetTopListSourceNames() []string {
 }
 
 func GetDefaultSourceNames() []string {
-	allSources := GetAllSourceNames()
-	var defaultSources []string
-	excluded := map[string]bool{"local": true}
-	for _, source := range allSources {
-		if !excluded[source] {
-			defaultSources = append(defaultSources, source)
-		}
-	}
-	return defaultSources
+	return GetAllSourceNames()
 }
 
 func GetSourceDescription(source string) string {
 	descriptions := map[string]string{
 		"netease": "网易云音乐",
 		"qq":      "QQ音乐",
-		"local":   "本地音乐",
 	}
 	if desc, exists := descriptions[source]; exists {
 		return desc

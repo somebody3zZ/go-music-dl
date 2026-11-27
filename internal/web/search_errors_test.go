@@ -5,13 +5,12 @@ import (
 	"testing"
 )
 
-func TestFormatSearchSourceErrorsUsesRequestedOrderAndSkipsLocal(t *testing.T) {
+func TestFormatSearchSourceErrorsUsesRequestedOrder(t *testing.T) {
 	got := formatSearchSourceErrors(
-		[]string{"netease", "local", "qq", "netease"},
+		[]string{"netease", "qq", "netease"},
 		map[string]string{
 			"qq":      "qq timeout",
 			"netease": "netease unavailable",
-			"local":   "local scan failed",
 		},
 	)
 	want := "部分平台搜索失败: 网易云音乐: netease unavailable；QQ音乐: qq timeout"

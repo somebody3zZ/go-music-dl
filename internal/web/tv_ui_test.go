@@ -52,11 +52,6 @@ func TestTVUIAssets(t *testing.T) {
 			token:   "window.__musicDlHandleBack = closeTVTopLayer;",
 		},
 		{
-			name:    "missing player CDN does not abort the page",
-			content: string(appJS),
-			token:   `if (ap && typeof ap.on === "function") {`,
-		},
-		{
 			name:    "wide TV layout",
 			content: string(styleCSS),
 			token:   "max-width: min(1680px,",

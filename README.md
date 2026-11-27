@@ -6,7 +6,7 @@
   <img src="./internal/web/templates/static/images/icon.png" alt="Music Downloader Icon" width="220" />
 </p>
 
-Go Music DL 是一个多平台音乐搜索与下载工具，支持 **Web**、**TUI** 和**桌面端**，覆盖单曲、歌单、专辑、排行榜与本地音乐。它同时暴露了一套 AI 可调用的接口——**AI 可以直接操控你正开着的网页播放器**，点歌、切歌、暂停、调音量都不用你动手，详见 [AI / Agent 调用](#ai--agent-调用)。
+Go Music DL 是一个多平台音乐**搜索与下载**工具，支持 **Web**、**TUI** 和**桌面端**。它负责「搜索拉取片源 → 解析 → 下载」这条链路：聚合网易云音乐和 QQ 音乐，浏览歌单、专辑、排行榜与分类，解析分享链接，把音频、封面和歌词保存到本地或同步到 WebDAV。它也提供一套 AI 可调用的接口，方便 Agent 直接搜索和下载，详见 [AI / Agent 调用](#ai--agent-调用)。
 
 ## 下载安装
 
@@ -46,7 +46,7 @@ iOS 的 `unsigned IPA` 不能直接安装，需要使用 SideStore、AltStore �
 ./music-dl -k "周杰伦"
 ```
 
-Web 的搜索、试听、下载和歌单浏览无需登录；修改设置或 Cookie 时才需要管理员账号。首次配置时，启动日志会打印 `Web setup token`，用它创建管理员账号即可。TUI 常用键：`↑/↓` 移动、`空格` 选择、`a` 全选、`r` 换源、`Enter` 下载、`w` 每日推荐、`q` 退出。
+Web 的搜索、下载和歌单浏览无需登录；修改设置或 Cookie 时才需要管理员账号。首次配置时，启动日志会打印 `Web setup token`，用它创建管理员账号即可。TUI 常用键：`↑/↓` 移动、`空格` 选择、`a` 全选、`r` 换源、`Enter` 下载、`w` 每日推荐、`q` 退出。
 
 ### Docker
 
@@ -58,55 +58,22 @@ docker compose up -d --pull always --remove-orphans
 
 ### AI / Agent 调用
 
-Web 服务提供 AI 能力索引和播放器控制接口。搜索、歌单、专辑、排行榜、歌单分类、换源、歌词、下载和本地音乐等能力全部复用现有的 `/music/*` 接口，不再维护第二套 AI 包装路由。
+Web 服务提供 AI 能力索引。搜索、歌单、专辑、排行榜、歌单分类、换源、歌词和下载等能力全部复用现有的 `/music/*` 接口，不维护第二套 AI 包装路由。
 
 ```bash
 # 搜索歌曲，只请求 QQ 和网易云
 curl "http://localhost:8080/music/search?q=周杰伦&type=song&sources=qq&sources=netease"
+
+# 解析并校验单曲音源
+curl "http://localhost:8080/music/inspect?id=1958384591&source=netease"
+
+# 下载单曲到下载目录
+curl -OJ "http://localhost:8080/music/download?id=1958384591&source=netease&name=ALIVE&artist=ClariS"
 ```
 
-API 索引：`http://localhost:8080/music/api/ai/index`，精简说明：`http://localhost:8080/music/llms.txt`。索引会列出可直接复用的现有搜索、详情、排行榜、歌单分类、换源、下载和本地音乐接口，以及新增的播放器控制接口。
+API 索引：`http://localhost:8080/music/api/ai/index`，精简说明：`http://localhost:8080/music/llms.txt`。索引会列出可直接复用的现有搜索、详情、排行榜、歌单分类、换源、解析和下载接口。
 
-#### AI 可以直接操控网页播放器
-
-只要浏览器里开着本站页面，AI 就能**远程操作这个页面**：点歌、切歌、暂停、调音量、拖动进度，全部靠一条 HTTP 请求完成。不需要浏览器自动化、不需要模拟点击、也不需要接管你的鼠标键盘。
-
-原理是页面自己维持着一条 SSE 长连接（`GET /music/api/ai/player/events`）：AI 把命令 POST 到服务端，服务端推给在线的页面，页面执行后把播放状态回传。所以 AI 看到的 `playing`、`position`、`current` 都是页面的真实状态，而不是猜测。
-
-典型对话：**“帮我放一首 ClariS 的歌”** → AI 调 `/music/search` 找歌 → 调 `/api/ai/player/play` 点播 → 轮询 `/api/ai/player/state` 确认已经在放。
-
-```bash
-# 1. 看看当前有哪些播放器在线、在放什么
-curl "http://localhost:8080/music/api/ai/player/state"
-
-# 2. 直接点播（用 id + source，或只给 query 让服务端自己搜第一首）
-curl -X POST "http://localhost:8080/music/api/ai/player/play" \
-  -H "Content-Type: application/json" \
-  -H "X-Requested-With: XMLHttpRequest" \
-  -d '{"id":"1958384591","source":"netease","name":"ALIVE","artist":"ClariS"}'
-
-# 3. 传输控制
-curl -X POST "http://localhost:8080/music/api/ai/player/command" \
-  -H "Content-Type: application/json" \
-  -H "X-Requested-With: XMLHttpRequest" \
-  -d '{"action":"pause"}'
-```
-
-`/api/ai/player/command` 支持 `play`、`pause`、`toggle`、`stop`、`next`、`previous`、`seek`、`volume` 和 `rate`。没有已打开的播放器时会返回 `409 player_not_connected`。
-
-#### 多客户端：各控各的
-
-每个打开的页面（标签页、桌面端、另一台设备）都是独立客户端，**状态互不覆盖，命令互不串台**：
-
-* 连接时带 `?client_id=xxx` 声明身份；老页面匿名连上来后，第一次上报状态时会被自动认领。
-* `POST /play` 和 `/command` 带 `client_id` 就只投给那一台；只有 1 台在线时自动定向，一条 curl 照样能用。
-* **多台在线又不带 `client_id`** → 返回 `409 ambiguous_client` 和候选列表，绝不并发让所有页面一起切歌。
-* `GET /state` 不带参数时优先选择在线、正在播放、页面可见的客户端，同类按连接顺序稳定选择，不会被 2 秒一次的状态上报带着来回跳；`GET /state?client_id=xxx` 精确读取某一台。
-* 每台客户端分别保存 `last_command`，查询某台不会混入其他客户端的命令。
-* 页面关掉后不会立刻消失，而是标记 `connected:false` 并保留最后状态 10 分钟；定向投给它返回 `409 client_not_connected`。
-* 在线事件流最多 64 个；命令通道写满时返回 `503 player_busy`，不会假装投递成功。
-
-**使用前提：** 页面必须处于打开状态（后台标签页也能收命令，但浏览器会节流定时器，进度上报会变慢）；升级后请 `Ctrl+F5` 硬刷新，`app.js` 是编译进二进制的，旧页面用不了 `client_id` 定向。这套接口默认无鉴权，仅靠 `X-Requested-With` 做 CSRF 防护，**请勿把服务直接暴露到公网**；远程使用请走 SSH 隧道或放在反向代理的鉴权后面。
+**使用前提：** 写操作需要携带 `X-Requested-With: XMLHttpRequest`（同源）。这套接口默认无鉴权，仅靠该请求头做 CSRF 防护，**请勿把服务直接暴露到公网**；远程使用请走 SSH 隧道或放在反向代理的鉴权后面。
 
 ---
 
@@ -119,28 +86,26 @@ curl -X POST "http://localhost:8080/music/api/ai/player/command" \
 ## 主要功能
 
 * **多端使用**：Web、TUI 终端和原生桌面应用，桌面端自动启动内置服务。
-* **搜索与下载**：多平台聚合搜索单曲、歌单和专辑，支持试听、批量下载、换源和无损音频。
+* **搜索与下载**：多平台聚合搜索单曲、歌单和专辑，支持批量下载、换源、断点续传和无损音频。
 * **歌单管理**：浏览官方分类、个人歌单和排行榜，也可创建本地歌单并跨平台收藏歌曲。
 * **登录能力**：支持 Cookie 与扫码登录，用于个人歌单、更高音质和部分受限资源。
-* **本地音乐**：扫描、上传、搜索和整理本地音频，自动读取元数据、封面与歌词。
-* **播放体验**：支持逐字歌词、歌词字体、全局快捷键、媒体键和播放缓存。
-* **AI 操控网页**：AI 可通过 HTTP 接口直接控制已打开的网页播放器（点歌、切歌、暂停、音量、进度），多客户端各自独立，详见 [AI 可以直接操控网页播放器](#ai-可以直接操控网页播放器)。
+* **AI 通道**：提供 AI 能力索引，Agent 可直接复用搜索、解析和下载接口，详见 [AI / Agent 调用](#ai--agent-调用)。
 
 ## 歌单 / 专辑支持
 
-Web 与 TUI 都支持单曲、歌单、专辑三种搜索类型；粘贴歌单或专辑链接会自动识别来源并进入详情。曲目列表支持播放、下载、批量操作和导入本地歌单。
+Web 与 TUI 都支持单曲、歌单、专辑三种搜索类型；粘贴歌单或专辑链接会自动识别来源并进入详情。曲目列表支持下载、批量操作和导入本地歌单。
 
-渠道覆盖网易云音乐和 QQ 音乐（含微信登录变体 `qq_wx`），以及本地音乐库；实际可用来源以界面列表为准。
+渠道覆盖网易云音乐和 QQ 音乐（含微信登录变体 `qq_wx`）；实际可用来源以界面列表为准。
 
 ## 歌单分类与我的歌单
 
 * **歌单分类**：支持网易云和 QQ 音乐。
 * **我的歌单**：登录或配置 Cookie 后，可读取网易云和 QQ 音乐的个人歌单、收藏及喜欢的歌曲。
-* **站内处理**：分类歌单和个人歌单均可查看详情、播放、下载、批量操作或导入本地歌单。
+* **站内处理**：分类歌单和个人歌单均可查看详情、下载、批量操作或导入本地歌单。
 
 ## 排行榜
 
-首页“排行榜”聚合网易云和 QQ 音乐的官方榜单。各平台的“热门单曲”对应当地热歌榜，榜单歌曲可直接播放、下载和批量处理。
+首页“排行榜”聚合网易云和 QQ 音乐的官方榜单。各平台的“热门单曲”对应当地热歌榜，榜单歌曲可直接下载和批量处理。
 
 QQ 下载需要有效 Cookie。
 
@@ -148,35 +113,24 @@ QQ 下载需要有效 Cookie。
 
 设置页可管理各平台 Cookie，并提供手动抓取步骤和请求域名。网易云和 QQ 音乐支持扫码登录（QQ 音乐另有微信扫码变体），成功后自动保存 Cookie。Cookie 仅保存在本地数据目录，请勿公开分享配置文件。
 
-## 本地音乐
-
-默认读取 `data/downloads`，Android 建议使用 `/sdcard/Music`。支持 `mp3`、`flac`、`m4a`、`ogg`、`wav`、`wma` 和 `aac`。
-
-* **导入与识别**：支持上传；优先读取内嵌元数据、封面和歌词，缺失时查找同名资源并用 `ffprobe` 补全。
-* **搜索与整理**：本地音乐可作为 `local` 搜索源，支持分页、扫描快照、元数据缓存、后台刷新和 SQLite 索引。
-* **歌单操作**：支持批量收藏到自制歌单；删除本地文件需要二次确认，已收藏条目可保留并换源恢复。
-* **文件命名**：设置页支持 `{name}`、`{artist}`、`{album_artist}`、`{album}`、`{source}`、`{id}`、`{ext}` 等文件名模板；专辑艺人不可用时自动回退到普通艺人。
-
 ## 下载与同步
 
-下载默认走流式模式，支持 `Range` 断点和拖动播放。设置页可按需开启：
+歌曲下载走流式保存，支持 `Range` 断点续传。设置页可按需开启：
 
 * 下载时内嵌封面和歌词，依赖 `ffmpeg`；缺失时自动跳过，不影响原始音频下载。
 * 可选择在音频文件同目录生成同名标准 LRC，不改动已有歌词文件；也可单独点击歌词按钮保存。
 * 下载时同步到 WebDAV，可填写地址、账号、密码和远端目录。若同步失败，下载管理中的任务会显示“下载完成，有警告”，并展示 WebDAV 错误原因；本地音频仍可通过“打开文件目录”访问。
 
-FFmpeg 与 `ffprobe` 用于本地音乐探测和元数据写入。Docker 镜像和 Android APK 已内置；CLI、桌面和 iOS 包如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
+FFmpeg 与 `ffprobe` 用于元数据写入和视频生成。Docker 镜像和 Android APK 已内置；CLI、桌面和 iOS 包如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
 
 ## 新增改动（简要）
 
 * **排行榜与歌单**：聚合各平台榜单和热门单曲，补齐分类歌单、我的歌单、链接解析及批量操作。
-* **播放与歌词**：新增底部播放器、换源、逐字歌词、歌词字体、全局快捷键、媒体键和任务栏缩略图控制。
-* **搜索过滤**：支持屏蔽 Live / Remix / Demo 等版本和 60 秒以下试听，并统一简繁体及零宽字符。
-* **本地音乐**：升级为 `local` 搜索源，支持分页缓存、后台刷新、批量收藏、硬删除和歌单失效换源。
+* **搜索过滤**：支持屏蔽 Live / Remix / Demo 等版本和 60 秒以下预览片段，并统一简繁体及零宽字符。
 * **登录**：支持 Cookie 与扫码登录（网易云、QQ 音乐）。
-* **下载与同步**：支持自动缓存、封面 / 歌词下载、内嵌元数据、WebDAV 和自动换源。
-* **AI 通道**：新增 AI 能力索引与播放器控制接口，AI 可直接点播并操控已打开的网页；多客户端按 `client_id` 隔离，命令定向投递、状态分槽存储，多标签页互不干扰。
-* **桌面与移动端**：增加应用设置、歌词字体、圆角图标，Android 支持蓝牙媒体键和内置 FFmpeg。
+* **下载与同步**：支持封面 / 歌词下载、内嵌元数据、WebDAV、下载队列和自动换源。
+* **AI 通道**：提供 AI 能力索引，Agent 可直接复用搜索、解析和下载接口。
+* **桌面与移动端**：增加应用设置、圆角图标，Android 支持内置 FFmpeg。
 
 ## CLI/TUI 常用命令
 
@@ -330,7 +284,7 @@ IOS_UNSIGNED_ONLY=1 ./package_ios.sh
 
 #### 4. iOS 白屏或启动后终止排查
 
-发布页同时提供对应 IPA 的 `.sha256` 文件，先确认下载和重签的不是损坏包。网页播放器、图标和 Sakana 组件均已内置到 IPA，不再依赖 jsDelivr；iOS 包还启用了本地网络和 WebView HTTP 兼容配置。如果启动页连续 5 次仍未收到 WebView 桥接确认，会显示包含目标地址、运行环境和最后状态的诊断页，不再无限重载。
+发布页同时提供对应 IPA 的 `.sha256` 文件，先确认下载和重签的不是损坏包。图标和 Sakana 组件均已内置到 IPA，不再依赖 jsDelivr；iOS 包还启用了本地网络和 WebView HTTP 兼容配置。如果启动页连续 5 次仍未收到 WebView 桥接确认，会显示包含目标地址、运行环境和最后状态的诊断页，不再无限重载。
 
 LiveContainer 提示 “App returned from its main function with code 0” 时，请按以下顺序排除：
 
@@ -355,7 +309,7 @@ LiveContainer 的官方排查说明见 [App crashes](https://livecontainer.githu
 
 * 先看歌名/歌手相似度
 * 再看时长差异（太大就跳过）
-* 最后做可播放探测
+* 最后验证音频地址可下载
 
 ## 每日歌单推荐
 
@@ -453,8 +407,8 @@ go build
 **Q: Web 模式打不开？**
 检查端口是否占用，或浏览器插件是否拦截。
 
-**Q: AI 帮我点了歌，但网页没反应？**
-按顺序排查：① 页面是否还开着（关掉后返回 `409 player_not_connected`）；② 多标签页在线时是否漏了 `client_id`（返回 `409 ambiguous_client`，响应里带候选列表）；③ 是否升级后没硬刷新，旧页面的 `app.js` 不会带 `client_id`，可以先用不带 `client_id` 的单客户端方式验证；④ 是否返回 `503 player_busy`，这表示目标页面暂时没消费完命令队列，稍后重试即可；⑤ 曲目本身能否取流——换源或配好对应平台 Cookie 再试。
+**Q: AI 调用搜索或下载接口失败？**
+先确认请求带了正确的 `sources` 参数，写操作还需携带 `X-Requested-With: XMLHttpRequest`。若返回 `preview_only=true`，说明该来源只提供预览片段；换个来源或配好对应平台 Cookie 再试。
 
 **Q: 如何设置 Cookie 获取更高音质？**
 Web 右上角“设置”里可添加平台 Cookie。网易云音乐和 QQ 音乐支持点击输入框右侧的“扫码”按钮登录，扫码成功后会自动保存 Cookie。Cookie 仅保存在本地数据目录，请勿公开分享配置文件。
@@ -467,10 +421,6 @@ Web 首页歌单入口旁提供“歌单分类”和“我的歌单”。歌单�
 
 **Q: 桌面版的数据保存在哪里？**
 `desktop_go` 会忽略启动时的工作目录，统一使用系统用户配置目录下的 `music-dl`：设置数据库为 `music-dl/data/settings.db`，Cookie 和默认下载目录也在该数据目录中。macOS 从 Finder 双击启动、Windows 从安装目录启动时都不会再尝试写入只读的当前目录。
-
-### Windows 任务栏缩略图工具栏
-
-Windows 版的 `music-dl-desktop-go.exe` 与 `music-dl-desktop-rust.exe` 均提供任务栏缩略图工具栏。把鼠标移到任务栏图标上即可使用“上一首”“播放/暂停”“下一首”，无需还原或放大播放器窗口。当前没有可播放歌曲时按钮会禁用，播放状态会自动同步为播放或暂停图标。
 
 ## 项目结构
 
@@ -486,7 +436,6 @@ go-music-dl/
 │       ├── server.go      # Web 服务主入口
 │       ├── music.go       # 音乐搜索与解析路由
 │       ├── collection.go  # 本地自制歌单接口 (GORM)
-│       ├── local_music.go # 本地音乐扫描、上传、封面/歌词与删除接口
 │       └── videogen.go    # 视频生成后端支持
 ├── desktop/               # 桌面应用 (Rust + Tao/Wry)
 ├── desktop_go/            # 桌面应用 (Go + webview2 )

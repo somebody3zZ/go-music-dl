@@ -77,8 +77,8 @@ func downloadSongDataWithTemplate(song *model.Song, withCover, fetchLyrics, embe
 	if withCover && strings.TrimSpace(normalized.Cover) != "" {
 		coverData, coverMime, _ = safefetch.FetchImage(
 			normalized.Cover,
-			playbackUserAgent(normalized.Source),
-			playbackReferer(normalized.Source),
+			UA_Common,
+			SourceReferer(normalized.Source),
 			safefetch.DefaultMaxImageBytes,
 		)
 	}
