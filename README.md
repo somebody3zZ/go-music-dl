@@ -18,7 +18,7 @@ Go Music DL 是一个多平台音乐**搜索与下载**工具，支持 **Web**�
 - **无账号体系**：没有管理员账号、登录页、setup token，打开即用。服务只监听 `127.0.0.1`，仅建议本机使用；远程访问请走 SSH 隧道或在反向代理上做鉴权。
 - **元数据嵌入**：mp3 由纯 Go 写入 ID3 标签（不需要外部工具）；flac / m4a / wma 需要 ffmpeg（通过 `MUSIC_DL_FFMPEG` 或 PATH 提供）。
 
-下面「下载安装」「桌面端」「Docker」等章节属于**上游内容，本 fork 未使用也未验证**，仅作参考（Android / iOS 相关内容已整体删除，详见下文）。
+下面「下载安装」「桌面端」等章节属于**上游内容，本 fork 未使用也未验证**，仅作参考（Android / iOS 与 Docker 相关内容已整体删除，详见下文）。
 
 ## 单文件便携版（本 fork 新增）
 
@@ -71,11 +71,7 @@ Web 端无需登录，启动后直接打开 `http://localhost:8080/music` 即可
 
 ### Docker
 
-```bash
-docker compose up -d --pull always --remove-orphans
-```
-
-访问 `http://localhost:8080`。首次启动会自动创建 `./data` 并配置好容器写权限；Compose 不依赖仓库里的 Dockerfile 或其他文件，只需 `docker-compose.yml` 和镜像即可启动。修改源码后可使用 `docker compose -f docker-compose.dev.yml up -d --build` 本地构建。
+本 fork **不提供 Docker 部署**：Docker 镜像只能在 Linux 上运行，而本仓库只维护 Windows。原先的 `Dockerfile`、`docker-compose*.yml`、`docker-entrypoint.sh`、`.github/workflows/docker.yml` 均已删除。
 
 ### AI / Agent 调用
 
@@ -142,7 +138,9 @@ QQ 下载需要有效 Cookie。
 * 可选择在音频文件同目录生成同名标准 LRC，不改动已有歌词文件；也可单独点击歌词按钮保存。
 * 下载时同步到 WebDAV，可填写地址、账号、密码和远端目录。若同步失败，下载管理中的任务会显示“下载完成，有警告”，并展示 WebDAV 错误原因；本地音频仍可通过“打开文件目录”访问。
 
-FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）。Docker 镜像已内置；CLI 和桌面版如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
+FFmpeg 用于下载时写入元数据（内嵌封面和歌词，仅 flac / m4a / wma 需要；mp3 由程序自身写 ID3）。
+**单文件便携版已内嵌 ffmpeg**，无需另外安装；用普通 `go build` 的产物体积更小，但需要自行准备 ffmpeg
+（放进 `PATH`、或设置 `MUSIC_DL_FFMPEG` 指向 `ffmpeg.exe`）。可用 `ffmpeg -version` 检查。
 
 ## 新增改动（简要）
 
@@ -189,16 +187,15 @@ TUI 常用按键：
 
 ## GitHub Actions 自动构建
 
-本项目已配置 GitHub Actions 工作流。当推送代码并打上版本标签（如 `v1.0.0`）时，会自动触发 `.github/workflows/docker.yml`，构建跨平台镜像（支持 amd64 和 arm64）并推送到 DockerHub。
+本 fork 的 CI 只产 Windows 产物：
 
-**如果你 Fork 了本仓库并希望使用自己的构建流：**
+| 工作流 | 触发 | 产物 |
+|---|---|---|
+| `release.yml` | 推送 `v*` 标签 / 手动 | `goreleaser` 出 `go-music-dl_windows_amd64.zip`；`build-desktop-go` 出 Go 桌面包；`build-windows-desktop` 出 Rust 桌面包 |
+| `nightly.yml` | push / pull_request | `windows/amd64` 的 CLI 二进制（PR 不产 artifact） |
+| `push.yml`、`pull.yml`、`pull-policy.yml` | push / PR | 只跑 golangci-lint 与 PR 标题检查，不产制品 |
 
-1. 在你的仓库 **Settings** -> **Secrets and variables** -> **Actions** 中添加：
-
-* `DOCKERHUB_USERNAME`: 你的 DockerHub 用户名
-* `DOCKERHUB_TOKEN`: 你的 DockerHub 访问令牌
-
-2. 将 `docker-compose.yml` 中的镜像地址修改为你自己的：`image: 你的用户名/go-music-dl:latest`
+macOS / Linux / Android / iOS 的构建 job 与 Docker 镜像工作流均已删除。
 
 ## Web 换源说明
 
@@ -352,11 +349,8 @@ go-music-dl/
 │  ── 以下为上游遗留，本 fork 未构建/未验证 ──
 ├── desktop/               # 桌面应用 (Rust + Tao/Wry)
 ├── desktop_go/            # 桌面应用 (Go + webview2)
-├── .github/workflows/     # GitHub Actions 工作流
+├── .github/workflows/     # GitHub Actions 工作流（仅 Windows 产物）
 ├── screenshots/           # 截图资源
-├── docker-compose.yml     # Docker 生产环境配置
-├── docker-compose.dev.yml # Docker 开发环境配置
-├── Dockerfile             # Docker 构建配置
 └── package*.bat           # 上游桌面打包脚本
 ```
 
