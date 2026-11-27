@@ -11,9 +11,9 @@ func TestFilterSongsForDisplayRemovesPreviewMetadata(t *testing.T) {
 	songs := []model.Song{
 		{ID: "short", Duration: 30},
 		{ID: "sixty", Duration: 60},
-		{ID: "spotify", Duration: 210, Extra: map[string]string{"preview_only": "true"}},
+		{ID: "preview-track", Duration: 210, Extra: map[string]string{"preview_only": "true"}},
 		{
-			ID:       "soda-vip-playback",
+			ID:       "vip-playback",
 			Duration: 145,
 			IsVIP:    true,
 			Extra: map[string]string{
@@ -48,7 +48,7 @@ func TestFilterSongsForDisplayRemovesPreviewMetadata(t *testing.T) {
 func TestFilterSongsForDisplayLeavesSongsWhenDisabled(t *testing.T) {
 	songs := []model.Song{
 		{ID: "short", Duration: 30},
-		{ID: "soda-vip-playback", Duration: 145, Extra: map[string]string{"only_vip_playable": "true"}},
+		{ID: "vip-playback", Duration: 145, Extra: map[string]string{"only_vip_playable": "true"}},
 	}
 
 	got := filterSongsForDisplay(songs, core.WebSettings{FilterShortTracks: false})

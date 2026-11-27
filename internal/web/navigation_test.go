@@ -477,7 +477,6 @@ func TestSettingsModalIncludesDownloadDirPresets(t *testing.T) {
 		`id="setting-auto-cache-on-play"`,
 		`id="setting-floating-lyrics"`,
 		`id="setting-auto-switch-invalid-sources"`,
-		`id="setting-soda-client-dir"`,
 		`onclick="openAboutAppModal()"`,
 		`关于 go-music-dl`,
 		`class="cookie-item setting-item setting-link-row"`,
@@ -902,17 +901,6 @@ func TestSourceOrderIsConsistentAcrossSettings(t *testing.T) {
 	order := []string{
 		"netease",
 		"qq",
-		"kugou",
-		"kuwo",
-		"migu",
-		"soda",
-		"apple",
-		"spotify",
-		"qianqian",
-		"joox",
-		"bilibili",
-		"fivesing",
-		"jamendo",
 		"local",
 	}
 	body := rec.Body.String()

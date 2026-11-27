@@ -34,21 +34,14 @@ func ResolveFFplayPath() (string, error) {
 
 // playbackUserAgent 返回与 BuildSourceRequest 一致的 UA。
 func playbackUserAgent(source string) string {
-	if source == "migu" {
-		return UA_Mobile
-	}
 	return UA_Common
 }
 
 // playbackReferer 返回与 BuildSourceRequest 一致的 Referer，无则返回空串。
 func playbackReferer(source string) string {
 	switch source {
-	case "bilibili":
-		return Ref_Bilibili
 	case "netease":
 		return Ref_Netease
-	case "migu":
-		return Ref_Migu
 	case "qq":
 		return "http://y.qq.com"
 	}
@@ -82,7 +75,6 @@ func PlaybackArgs(song *model.Song, urlStr string) []string {
 }
 
 // PreparePlaybackSource 为播放准备音频来源。
-// 对 soda 等加密源，下载解密为临时文件并返回其路径（tempFile 非空，调用方负责删除）；
 // 其余源返回可直接播放的直链 URL（tempFile 为空）。
 func PreparePlaybackSource(song *model.Song) (playURL string, tempFile string, err error) {
 	if song == nil {
@@ -90,54 +82,6 @@ func PreparePlaybackSource(song *model.Song) (playURL string, tempFile string, e
 	}
 	if strings.TrimSpace(song.ID) == "" || strings.TrimSpace(song.Source) == "" {
 		return "", "", errors.New("missing song id or source")
-	}
-
-	if song.Source == "migu" {
-		info, infoErr := ResolveMiguDownloadInfo(song, "")
-		if infoErr != nil {
-			return "", "", infoErr
-		}
-		if !info.Encrypted {
-			return info.URL, "", nil
-		}
-
-		data, decErr := fetchMiguAudio(info)
-		if decErr != nil {
-			return "", "", decErr
-		}
-		ext := DetectAudioExt(data)
-		f, createErr := os.CreateTemp("", "gomusicdl-play-*."+ext)
-		if createErr != nil {
-			return "", "", createErr
-		}
-		path := f.Name()
-		if _, writeErr := f.Write(data); writeErr != nil {
-			f.Close()
-			os.Remove(path)
-			return "", "", writeErr
-		}
-		f.Close()
-		return path, path, nil
-	}
-
-	if song.Source == "soda" {
-		data, decErr := FetchDecryptedSodaAudio(song)
-		if decErr != nil {
-			return "", "", decErr
-		}
-		ext := DetectAudioExt(data)
-		f, createErr := os.CreateTemp("", "gomusicdl-play-*."+ext)
-		if createErr != nil {
-			return "", "", createErr
-		}
-		path := f.Name()
-		if _, writeErr := f.Write(data); writeErr != nil {
-			f.Close()
-			os.Remove(path)
-			return "", "", writeErr
-		}
-		f.Close()
-		return path, path, nil
 	}
 
 	dlFunc := GetDownloadFunc(song.Source)

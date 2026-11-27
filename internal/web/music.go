@@ -20,7 +20,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/guohuiyuan/go-music-dl/core"
 	"github.com/guohuiyuan/music-lib/model"
-	"github.com/guohuiyuan/music-lib/soda"
 	"github.com/guohuiyuan/music-lib/utils"
 )
 
@@ -560,17 +559,13 @@ func inspectFailurePayload(retryable bool, reason string, retryAfter time.Durati
 }
 
 func inspectSuccessPayload(source, urlStr, size, bitrate string) gin.H {
-	previewOnly := strings.EqualFold(strings.TrimSpace(source), "spotify")
-	if previewOnly {
-		bitrate = "-"
-	}
 	return gin.H{
 		"valid":        true,
 		"status":       "valid",
 		"url":          urlStr,
 		"size":         size,
 		"bitrate":      bitrate,
-		"preview_only": previewOnly,
+		"preview_only": false,
 	}
 }
 
@@ -1070,29 +1065,19 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 		var urlStr string
 		var err error
 
-		if src == "soda" {
-			tempSong := &model.Song{ID: id, Source: src, Extra: extra}
-			info, sErr := core.ResolveSodaDownloadInfo(tempSong, "")
-			if sErr != nil {
-				c.JSON(200, inspectResolutionFailure(sErr))
-				return
-			}
-			urlStr = info.URL
-		} else {
-			fn := core.GetDownloadFunc(src)
-			if fn == nil {
-				c.JSON(200, inspectFailurePayload(false, "source_unsupported", 0))
-				return
-			}
-			urlStr, err = fn(&model.Song{ID: id, Source: src, Extra: extra})
-			if err != nil {
-				c.JSON(200, inspectResolutionFailure(err))
-				return
-			}
-			if urlStr == "" {
-				c.JSON(200, inspectFailurePayload(false, "empty_download_url", 0))
-				return
-			}
+		fn := core.GetDownloadFunc(src)
+		if fn == nil {
+			c.JSON(200, inspectFailurePayload(false, "source_unsupported", 0))
+			return
+		}
+		urlStr, err = fn(&model.Song{ID: id, Source: src, Extra: extra})
+		if err != nil {
+			c.JSON(200, inspectResolutionFailure(err))
+			return
+		}
+		if urlStr == "" {
+			c.JSON(200, inspectFailurePayload(false, "empty_download_url", 0))
+			return
 		}
 
 		req, reqErr := core.BuildSourceRequest("GET", urlStr, src, "bytes=0-1")
@@ -1280,49 +1265,6 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 
 			setDownloadHeader(c, result.Filename)
 			c.Data(200, result.ContentType, result.Data)
-			return
-		}
-
-		if source == "soda" {
-			info, err := core.ResolveSodaDownloadInfo(tempSong, "")
-			if err != nil {
-				c.String(502, "Soda info error")
-				return
-			}
-			req, reqErr := core.BuildSourceRequest("GET", info.URL, "soda", "")
-			if reqErr != nil {
-				c.String(502, "Soda request error")
-				return
-			}
-			resp, err := (&http.Client{}).Do(req)
-			if err != nil {
-				c.String(502, "Soda stream error")
-				return
-			}
-			defer resp.Body.Close()
-			encryptedData, _ := io.ReadAll(resp.Body)
-			var finalData []byte
-			// 汽水 SEO 路径返回明文 m4a（无 play_auth）。
-			if strings.TrimSpace(info.PlayAuth) == "" {
-				finalData = encryptedData
-			} else {
-				finalData, err = soda.DecryptAudio(encryptedData, info.PlayAuth)
-				if err != nil {
-					c.String(500, "Decrypt failed")
-					return
-				}
-			}
-			ext := core.DetectAudioExt(finalData)
-			filename := core.BuildDownloadFilename(tempSong, ext, settings.DownloadFilenameTemplate)
-			if !streamPlayback && core.WebDAVConfigured(settings) {
-				if err := core.UploadSongToWebDAV(settings, filename, finalData); err != nil {
-					c.Header("X-MusicDL-Warning", err.Error())
-				}
-			}
-			if !streamPlayback {
-				setDownloadHeader(c, filename)
-			}
-			http.ServeContent(c.Writer, c.Request, filename, time.Now(), bytes.NewReader(finalData))
 			return
 		}
 
@@ -1896,9 +1838,6 @@ func switchCandidateSources(current string, target string) []string {
 	sources := make([]string, 0)
 	add := func(source string) {
 		source = strings.TrimSpace(source)
-		if source == "spotify" {
-			return
-		}
 		if seen[source] || !isSwitchSourceAllowed(source, current) || switchSearchFuncProvider(source) == nil {
 			return
 		}
@@ -1917,9 +1856,6 @@ func switchCandidateSources(current string, target string) []string {
 
 func isSwitchSourceAllowed(source string, current string) bool {
 	if source == "" || source == current {
-		return false
-	}
-	if source == "soda" || source == "fivesing" {
 		return false
 	}
 	if isLocalMusicSource(source) {

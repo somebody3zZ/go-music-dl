@@ -7,14 +7,14 @@ import (
 
 func TestFormatSearchSourceErrorsUsesRequestedOrderAndSkipsLocal(t *testing.T) {
 	got := formatSearchSourceErrors(
-		[]string{"spotify", "local", "qq", "spotify"},
+		[]string{"netease", "local", "qq", "netease"},
 		map[string]string{
 			"qq":      "qq timeout",
-			"spotify": "anonymous web player unavailable",
+			"netease": "netease unavailable",
 			"local":   "local scan failed",
 		},
 	)
-	want := "部分平台搜索失败: Spotify: anonymous web player unavailable；QQ音乐: qq timeout"
+	want := "部分平台搜索失败: 网易云音乐: netease unavailable；QQ音乐: qq timeout"
 	if got != want {
 		t.Fatalf("formatSearchSourceErrors() = %q, want %q", got, want)
 	}
@@ -22,10 +22,10 @@ func TestFormatSearchSourceErrorsUsesRequestedOrderAndSkipsLocal(t *testing.T) {
 
 func TestFormatSearchSourceErrorsSingleAndTruncated(t *testing.T) {
 	got := formatSearchSourceErrors(
-		[]string{"spotify"},
-		map[string]string{"spotify": strings.Repeat("x", 300)},
+		[]string{"netease"},
+		map[string]string{"netease": strings.Repeat("x", 300)},
 	)
-	if !strings.HasPrefix(got, "搜索失败: Spotify: ") {
+	if !strings.HasPrefix(got, "搜索失败: 网易云音乐: ") {
 		t.Fatalf("formatSearchSourceErrors() = %q", got)
 	}
 	if !strings.HasSuffix(got, "…") {
@@ -37,7 +37,7 @@ func TestFormatSearchSourceErrorsSingleAndTruncated(t *testing.T) {
 }
 
 func TestFormatSearchSourceErrorsEmpty(t *testing.T) {
-	if got := formatSearchSourceErrors([]string{"spotify"}, nil); got != "" {
+	if got := formatSearchSourceErrors([]string{"netease"}, nil); got != "" {
 		t.Fatalf("formatSearchSourceErrors() = %q, want empty", got)
 	}
 }

@@ -215,7 +215,7 @@ func TestEmbedSongMetadataSupportsFLACInMP4AndWebPCover(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	inputPath := filepath.Join(dir, "soda-lossless.mp4")
+	inputPath := filepath.Join(dir, "lossless.mp4")
 	createAudio := exec.Command(
 		ffmpegPath,
 		"-y",

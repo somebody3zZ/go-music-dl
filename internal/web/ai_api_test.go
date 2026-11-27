@@ -195,8 +195,7 @@ func TestParseAIPlayerSourcesSupportsCommaAndAll(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(all) == 0 || !containsStringValue(all, "qq") ||
-		!containsStringValue(all, "apple") || !containsStringValue(all, "spotify") ||
-		!containsStringValue(all, "local") {
+		!containsStringValue(all, "netease") || !containsStringValue(all, "local") {
 		t.Fatalf("unexpected all sources: %v", all)
 	}
 
@@ -235,7 +234,7 @@ func TestExecuteAISongSearchCompactsResultsAndKeepsSourceErrors(t *testing.T) {
 						{ID: "ne-2", Name: "Song 4", Artist: "Artist"},
 					}, nil
 				}
-			case "kugou":
+			case "qq_wx":
 				return func(string) ([]model.Song, error) {
 					return nil, errors.New("upstream unavailable")
 				}
@@ -245,7 +244,7 @@ func TestExecuteAISongSearchCompactsResultsAndKeepsSourceErrors(t *testing.T) {
 		},
 	}
 
-	result := executeAISongSearch("test", []string{"qq", "netease", "kugou"}, "", 3, providers)
+	result := executeAISongSearch("test", []string{"qq", "netease", "qq_wx"}, "", 3, providers)
 	if result.Total != 4 || len(result.Songs) != 3 || !result.Truncated {
 		t.Fatalf("unexpected result: %+v", result)
 	}
@@ -253,7 +252,7 @@ func TestExecuteAISongSearchCompactsResultsAndKeepsSourceErrors(t *testing.T) {
 	if want := []string{"qq-1", "ne-1", "qq-2"}; !reflect.DeepEqual(gotIDs, want) {
 		t.Fatalf("song ids = %v, want %v", gotIDs, want)
 	}
-	if len(result.Errors) != 1 || result.Errors[0].Source != "kugou" ||
+	if len(result.Errors) != 1 || result.Errors[0].Source != "qq_wx" ||
 		!strings.Contains(result.Errors[0].Error, "unavailable") {
 		t.Fatalf("unexpected source errors: %+v", result.Errors)
 	}

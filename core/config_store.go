@@ -80,9 +80,6 @@ type WebSettings struct {
 	UpdateRepoURL            string            `json:"updateRepoUrl"`
 	GithubProxyEnabled       bool              `json:"githubProxyEnabled"`
 	GithubProxyURL           string            `json:"githubProxyUrl"`
-	SodaSignerURL            string            `json:"sodaSignerUrl"`
-	SodaSignerToken          string            `json:"sodaSignerToken"`
-	SodaClientDir            string            `json:"sodaClientDir"`
 	VgChangeCover            bool              `json:"vgChangeCover"`
 	VgChangeAudio            bool              `json:"vgChangeAudio"`
 	VgChangeLyric            bool              `json:"vgChangeLyric"`
@@ -245,9 +242,6 @@ func defaultWebSettings() WebSettings {
 		ThemeMode:                DefaultThemeMode,
 		AccentColor:              DefaultAccentColor,
 		LyricHighlightColor:      DefaultLyricHighlightColor,
-		// 默认不配远程签名服务：soda 包会优先用本机官方客户端的 bdms.node 签名。
-		SodaSignerURL:   "",
-		SodaSignerToken: "",
 	})
 }
 
@@ -310,9 +304,6 @@ func normalizeWebSettings(settings WebSettings) WebSettings {
 	if settings.GithubProxyURL == "" {
 		settings.GithubProxyURL = DefaultGithubProxyURL
 	}
-	settings.SodaSignerURL = strings.TrimSpace(settings.SodaSignerURL)
-	settings.SodaSignerToken = strings.TrimSpace(settings.SodaSignerToken)
-	settings.SodaClientDir = normalizeSodaClientDir(settings.SodaClientDir)
 	settings.ShortcutPlayPause = normalizeShortcutBinding(settings.ShortcutPlayPause)
 	settings.ShortcutPrevious = normalizeShortcutBinding(settings.ShortcutPrevious)
 	settings.ShortcutNext = normalizeShortcutBinding(settings.ShortcutNext)
@@ -532,19 +523,8 @@ func normalizeDefaultAudioQuality(value string) string {
 
 func defaultAudioQualityDefaults() map[string]string {
 	return map[string]string{
-		"qq":       DefaultAudioQuality,
-		"netease":  DefaultAudioQuality,
-		"kugou":    DefaultAudioQuality,
-		"kuwo":     DefaultAudioQuality,
-		"migu":     DefaultAudioQuality,
-		"soda":     DefaultAudioQuality,
-		"qianqian": DefaultAudioQuality,
-		"apple":    string(model.AudioQualityPreview),
-		"spotify":  string(model.AudioQualityPreview),
-		"fivesing": DefaultAudioQuality,
-		"jamendo":  DefaultAudioQuality,
-		"joox":     DefaultAudioQuality,
-		"bilibili": DefaultAudioQuality,
+		"qq":      DefaultAudioQuality,
+		"netease": DefaultAudioQuality,
 	}
 }
 
@@ -595,20 +575,6 @@ func normalizeWebDownloadDir(dir string) string {
 	return filepath.ToSlash(cleaned)
 }
 
-func normalizeSodaClientDir(dir string) string {
-	dir = strings.TrimSpace(dir)
-	if len(dir) >= 2 {
-		first, last := dir[0], dir[len(dir)-1]
-		if (first == '"' && last == '"') || (first == '\'' && last == '\'') {
-			dir = strings.TrimSpace(dir[1 : len(dir)-1])
-		}
-	}
-	if dir == "" {
-		return ""
-	}
-	return filepath.Clean(dir)
-}
-
 func GetWebSettings() WebSettings {
 	settings := defaultWebSettings()
 	if err := ensureConfigDB(); err != nil {
@@ -636,9 +602,6 @@ func SaveWebSettings(settings WebSettings) error {
 
 	if strings.TrimSpace(settings.WebDAVPassword) == "" {
 		settings.WebDAVPassword = GetWebSettings().WebDAVPassword
-	}
-	if strings.TrimSpace(settings.SodaSignerToken) == "" {
-		settings.SodaSignerToken = GetWebSettings().SodaSignerToken
 	}
 	settings = normalizeWebSettings(settings)
 	if err := validateWebSettings(settings); err != nil {

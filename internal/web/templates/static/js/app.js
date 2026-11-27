@@ -43,35 +43,10 @@ const DEFAULT_AUDIO_QUALITY_OPTIONS = Object.freeze([
   { value: "low", label: "低品质", format: "mp3", bitrate: 64, vip: false },
   { value: "preview", label: "试听片段", format: "m4a", bitrate: 0, vip: false },
 ]);
-const AUDIO_QUALITY_SOURCES = Object.freeze([
-  "netease",
-  "qq",
-  "kugou",
-  "kuwo",
-  "migu",
-  "soda",
-  "apple",
-  "spotify",
-  "qianqian",
-  "joox",
-  "bilibili",
-  "fivesing",
-  "jamendo",
-]);
+const AUDIO_QUALITY_SOURCES = Object.freeze(["netease", "qq"]);
 const AUDIO_QUALITY_SOURCE_LABELS = Object.freeze({
   qq: "QQ 音乐",
   netease: "网易云音乐",
-  kugou: "酷狗音乐",
-  kuwo: "酷我音乐",
-  migu: "咪咕音乐",
-  soda: "汽水音乐",
-  qianqian: "千千音乐",
-  apple: "Apple Music",
-  spotify: "Spotify",
-  fivesing: "5sing",
-  jamendo: "Jamendo",
-  joox: "JOOX",
-  bilibili: "Bilibili",
 });
 const OPEN_CONFIG_QUERY = "open_config";
 const SCHEDULED_PLAYBACK_STORAGE_KEY = "musicdl:scheduledStop";
@@ -136,10 +111,6 @@ let webSettings = {
   updateRepoUrl: DEFAULT_UPDATE_REPO_URL,
   githubProxyEnabled: false,
   githubProxyUrl: DEFAULT_GITHUB_PROXY_URL,
-  sodaSignerUrl: "",
-  sodaSignerToken: "",
-  sodaClientDir: "",
-  sodaLocalSignerAvailable: false,
   vgChangeCover: false,
   vgChangeAudio: false,
   vgChangeLyric: false,
@@ -189,10 +160,6 @@ function normalizeWebSettings(raw) {
     updateRepoUrl: DEFAULT_UPDATE_REPO_URL,
     githubProxyEnabled: false,
     githubProxyUrl: DEFAULT_GITHUB_PROXY_URL,
-    sodaSignerUrl: "",
-    sodaSignerToken: "",
-    sodaClientDir: "",
-    sodaLocalSignerAvailable: false,
     vgChangeCover: false,
     vgChangeAudio: false,
     vgChangeLyric: false,
@@ -309,18 +276,6 @@ function normalizeWebSettings(raw) {
     raw.githubProxyUrl.trim() !== ""
   ) {
     next.githubProxyUrl = raw.githubProxyUrl.trim();
-  }
-  if (typeof raw.sodaSignerUrl === "string") {
-    next.sodaSignerUrl = raw.sodaSignerUrl.trim();
-  }
-  if (typeof raw.sodaSignerToken === "string") {
-    next.sodaSignerToken = raw.sodaSignerToken;
-  }
-  if (typeof raw.sodaClientDir === "string") {
-    next.sodaClientDir = raw.sodaClientDir.trim();
-  }
-  if (typeof raw.sodaLocalSignerAvailable === "boolean") {
-    next.sodaLocalSignerAvailable = raw.sodaLocalSignerAvailable;
   }
   if (typeof raw.vgChangeCover === "boolean") {
     next.vgChangeCover = raw.vgChangeCover;
@@ -1461,28 +1416,6 @@ function applyWebSettings(settings) {
   const webdavDirInput = document.getElementById("setting-webdav-dir");
   if (webdavDirInput) {
     webdavDirInput.value = webSettings.webdavDir;
-  }
-  const sodaSignerUrlInput = document.getElementById("setting-soda-signer-url");
-  if (sodaSignerUrlInput) {
-    sodaSignerUrlInput.value = webSettings.sodaSignerUrl;
-  }
-  const sodaSignerTokenInput = document.getElementById(
-    "setting-soda-signer-token",
-  );
-  if (sodaSignerTokenInput) {
-    sodaSignerTokenInput.value = "";
-  }
-  const sodaClientDirInput = document.getElementById("setting-soda-client-dir");
-  if (sodaClientDirInput) {
-    sodaClientDirInput.value = webSettings.sodaClientDir;
-  }
-  const sodaLocalSignerState = document.getElementById(
-    "setting-soda-local-signer-state",
-  );
-  if (sodaLocalSignerState) {
-    sodaLocalSignerState.textContent = webSettings.sodaLocalSignerAvailable
-      ? "已检测到本机签名器：留空地址即可用。"
-      : "未检测到本机签名器：请安装汽水官方客户端（或 Node.js），或填写下面的远程签名服务地址。";
   }
   bindWebDAVSettingEvents();
   syncWebDAVVisibility();
@@ -3885,7 +3818,7 @@ function toggleSearchType(type) {
 }
 
 function goToRecommend() {
-  const supported = ["netease", "qq", "kugou", "kuwo"];
+  const supported = ["netease", "qq"];
   const selected = [];
   document.querySelectorAll(".source-checkbox:checked").forEach((cb) => {
     if (supported.includes(cb.value)) {
@@ -5237,32 +5170,17 @@ const QR_LOGIN_SOURCE_LABELS = {
   netease: "网易云音乐",
   qq: "QQ音乐",
   qq_wx: "QQ音乐微信",
-  kugou: "酷狗音乐",
-  bilibili: "Bilibili",
-  soda: "汽水音乐",
 };
 const QR_LOGIN_COOKIE_SOURCES = {
   qq_wx: "qq",
 };
-const QR_LOGIN_POLL_INTERVAL_MS = {
-  soda: 2000,
-};
+const QR_LOGIN_POLL_INTERVAL_MS = {};
 
 let qrLoginState = {
   source: "",
   key: "",
-  baseKey: "",
   pollTimer: 0,
   pollBusy: false,
-  smsBusy: false,
-  sms: {
-    encryptUID: "",
-    verifyParams: "",
-    codeSent: false,
-    mode: "",
-    upSMSMobile: "",
-    upSMSContent: "",
-  },
 };
 
 function qrLoginSourceLabel(source) {
@@ -5295,43 +5213,6 @@ function setQRLoginLoading(show, message = "正在生成二维码...") {
   el.style.display = show ? "flex" : "none";
 }
 
-function resetQRLoginSMSView() {
-  const panel = document.getElementById("qrLoginSMSPanel");
-  const input = document.getElementById("qrLoginSMSCode");
-  const sendBtn = document.getElementById("qrLoginSendSMSBtn");
-  const validateBtn = document.getElementById("qrLoginValidateSMSBtn");
-  if (panel) panel.style.display = "none";
-  if (input) {
-    if (!input.dataset.qrSmsBound) {
-      input.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") validateSodaSMSCode();
-      });
-      input.dataset.qrSmsBound = "true";
-    }
-    input.value = "";
-    input.disabled = false;
-    input.style.display = "";
-  }
-  if (sendBtn) {
-    sendBtn.disabled = false;
-    sendBtn.textContent = "发送验证码";
-  }
-  if (validateBtn) {
-    validateBtn.disabled = false;
-    validateBtn.style.display = "";
-    validateBtn.textContent = "确认登录";
-  }
-}
-
-function qrLoginResultExtra(result) {
-  const extra = result?.extra || result?.Extra || {};
-  return extra && typeof extra === "object" ? extra : {};
-}
-
-function qrLoginExtraFlag(extra, key) {
-  return String(extra?.[key] || "").toLowerCase() === "true";
-}
-
 function resetQRLoginView(source) {
   const title = document.getElementById("qrLoginTitle");
   const canvas = document.getElementById("qrLoginCanvas");
@@ -5346,12 +5227,10 @@ function resetQRLoginView(source) {
   setQRLoginStatus(
     source === "qq_wx" ? "请使用微信扫码登录" : "请使用对应音乐 App 扫码登录",
   );
-  resetQRLoginSMSView();
 }
 
 function closeQRLoginModal() {
   clearQRLoginPoll();
-  resetQRLoginSMSView();
   const modal = document.getElementById("qrLoginModal");
   if (modal) modal.style.display = "none";
 }
@@ -5376,18 +5255,8 @@ function startQRLogin(source) {
   qrLoginState = {
     source,
     key: "",
-    baseKey: "",
     pollTimer: 0,
     pollBusy: false,
-    smsBusy: false,
-    sms: {
-      encryptUID: "",
-      verifyParams: "",
-      codeSent: false,
-      mode: "",
-      upSMSMobile: "",
-      upSMSContent: "",
-    },
   };
   const modal = document.getElementById("qrLoginModal");
   if (modal) modal.style.display = "flex";
@@ -5409,7 +5278,6 @@ function startQRLogin(source) {
     .then((session) => {
       if (!session) return;
       qrLoginState.key = String(session.key || "");
-      qrLoginState.baseKey = qrLoginState.key;
       renderQRLoginSession(session);
       setQRLoginStatus(
         source === "qq_wx"
@@ -5481,82 +5349,6 @@ function handleQRLoginSuccess(result) {
   window.setTimeout(closeQRLoginModal, 900);
 }
 
-function showSodaSMSLogin(result) {
-  clearQRLoginPoll();
-  const extra = qrLoginResultExtra(result);
-  const upSMSMobile = String(extra.up_sms_mobile || "").trim();
-  const upSMSContent = String(extra.up_sms_content || "").trim();
-  const smsMode =
-    qrLoginExtraFlag(extra, "need_user_sms") ||
-    String(extra.sms_mode || "").toLowerCase() === "up"
-      ? "up"
-      : "";
-  qrLoginState.sms = {
-    encryptUID: String(extra.encrypt_uid || qrLoginState.sms.encryptUID || ""),
-    verifyParams: String(
-      extra.verify_params || qrLoginState.sms.verifyParams || "",
-    ),
-    codeSent:
-      qrLoginExtraFlag(extra, "need_sms_code") || qrLoginState.sms.codeSent,
-    mode: smsMode || qrLoginState.sms.mode || "",
-    upSMSMobile: upSMSMobile || qrLoginState.sms.upSMSMobile || "",
-    upSMSContent: upSMSContent || qrLoginState.sms.upSMSContent || "",
-  };
-  const panel = document.getElementById("qrLoginSMSPanel");
-  const input = document.getElementById("qrLoginSMSCode");
-  const sendBtn = document.getElementById("qrLoginSendSMSBtn");
-  const validateBtn = document.getElementById("qrLoginValidateSMSBtn");
-  if (panel) panel.style.display = "block";
-  if (sendBtn) sendBtn.disabled = false;
-  if (validateBtn) validateBtn.disabled = false;
-
-  const mobile = String(extra.mobile || "").trim();
-  if (qrLoginState.sms.mode === "up") {
-    if (input) {
-      input.value = "";
-      input.disabled = true;
-      input.style.display = "none";
-    }
-    if (validateBtn) validateBtn.style.display = "none";
-    if (sendBtn) sendBtn.textContent = "我已发送";
-    const target = qrLoginState.sms.upSMSMobile || "指定号码";
-    const content = qrLoginState.sms.upSMSContent || "指定内容";
-    const from = mobile ? `请使用绑定手机号 ${mobile} ` : "请使用绑定手机号 ";
-    setQRLoginStatus(
-      `${from}发送短信 ${content} 到 ${target}，发送后点击“我已发送”`,
-      "warning",
-    );
-    return;
-  }
-  if (qrLoginState.sms.codeSent) {
-    setQRLoginStatus(
-      mobile
-        ? `验证码已发送至 ${mobile}，请输入后确认`
-        : "验证码已发送，请输入后确认",
-      "warning",
-    );
-    if (input) input.focus();
-    return;
-  }
-
-  setQRLoginStatus(
-    mobile
-      ? `扫码成功，请点击发送验证码到 ${mobile}`
-      : "扫码成功，请点击发送验证码",
-    "warning",
-  );
-}
-
-function sodaSMSActionKey(action, code = "") {
-  const token = String(qrLoginState.baseKey || qrLoginState.key || "").trim();
-  const encryptUID = String(qrLoginState.sms.encryptUID || "").trim();
-  const verifyParams = String(qrLoginState.sms.verifyParams || "").trim();
-  if (!token || !encryptUID) return "";
-  const parts = [token, action, encryptUID, verifyParams];
-  if (action === "validate") parts.push(code);
-  return parts.join("|");
-}
-
 function fetchQRLoginCheck(source, key) {
   return fetch(
     `${API_ROOT}/qr_login/${encodeURIComponent(source)}?key=${encodeURIComponent(key)}`,
@@ -5570,104 +5362,6 @@ function fetchQRLoginCheck(source, key) {
     }
     return data;
   });
-}
-
-function sendSodaSMSCode() {
-  if (qrLoginState.source !== "soda" || qrLoginState.smsBusy) return;
-  const isUpSMS = qrLoginState.sms.mode === "up";
-  const key = sodaSMSActionKey(isUpSMS ? "up_sms" : "send_code");
-  if (!key) {
-    setQRLoginStatus("缺少短信验证参数，请刷新二维码重试", "error");
-    return;
-  }
-
-  qrLoginState.smsBusy = true;
-  const sendBtn = document.getElementById("qrLoginSendSMSBtn");
-  if (sendBtn) {
-    sendBtn.disabled = true;
-    sendBtn.textContent = isUpSMS ? "确认中..." : "发送中...";
-  }
-  setQRLoginStatus(isUpSMS ? "正在确认上行短信..." : "正在发送验证码...");
-
-  fetchQRLoginCheck("soda", key)
-    .then((result) => {
-      if (!result) return;
-      const status = String(result.status || "");
-      if (status === "success") {
-        handleQRLoginSuccess(result);
-        return;
-      }
-      if (status === "failed") {
-        setQRLoginStatus(
-          String(result.message || "").trim() ||
-            (isUpSMS ? "上行短信确认失败" : "验证码发送失败"),
-          "error",
-        );
-        return;
-      }
-      showSodaSMSLogin(result);
-    })
-    .catch((error) => {
-      setQRLoginStatus(
-        error.message || (isUpSMS ? "上行短信确认失败" : "验证码发送失败"),
-        "error",
-      );
-    })
-    .finally(() => {
-      qrLoginState.smsBusy = false;
-      if (sendBtn) {
-        sendBtn.disabled = false;
-        sendBtn.textContent = isUpSMS ? "我已发送" : "重新发送";
-      }
-    });
-}
-
-function validateSodaSMSCode() {
-  if (qrLoginState.source !== "soda" || qrLoginState.smsBusy) return;
-  const input = document.getElementById("qrLoginSMSCode");
-  const code = String(input?.value || "").trim();
-  if (!code) {
-    setQRLoginStatus("请输入验证码", "warning");
-    if (input) input.focus();
-    return;
-  }
-  const key = sodaSMSActionKey("validate", code);
-  if (!key) {
-    setQRLoginStatus("缺少短信验证参数，请刷新二维码重试", "error");
-    return;
-  }
-
-  qrLoginState.smsBusy = true;
-  const validateBtn = document.getElementById("qrLoginValidateSMSBtn");
-  if (validateBtn) {
-    validateBtn.disabled = true;
-    validateBtn.textContent = "验证中...";
-  }
-  setQRLoginStatus("正在验证...");
-
-  fetchQRLoginCheck("soda", key)
-    .then((result) => {
-      if (!result) return;
-      const status = String(result.status || "");
-      if (status === "success") {
-        handleQRLoginSuccess(result);
-        return;
-      }
-      setQRLoginStatus(
-        String(result.message || "").trim() || "验证码错误，请重试",
-        status === "failed" ? "error" : "warning",
-      );
-    })
-    .catch((error) => {
-      setQRLoginStatus(error.message || "验证码验证失败", "error");
-    })
-    .finally(() => {
-      qrLoginState.smsBusy = false;
-      if (validateBtn) {
-        validateBtn.disabled = false;
-        validateBtn.textContent = "确认登录";
-      }
-    });
 }
 
 function pollQRLogin() {
@@ -5685,14 +5379,6 @@ function pollQRLogin() {
         return;
       }
       if (status === "scanned") {
-        const extra = qrLoginResultExtra(result);
-        if (
-          qrLoginState.source === "soda" &&
-          qrLoginExtraFlag(extra, "need_sms")
-        ) {
-          showSodaSMSLogin(result);
-          return;
-        }
         setQRLoginStatus(message || "已扫码，请在手机上确认", "warning");
         return;
       }
@@ -6966,12 +6652,6 @@ async function saveCookies() {
       updateRepoUrl: webSettings.updateRepoUrl || DEFAULT_UPDATE_REPO_URL,
       githubProxyEnabled: !!webSettings.githubProxyEnabled,
       githubProxyUrl: webSettings.githubProxyUrl || DEFAULT_GITHUB_PROXY_URL,
-      sodaSignerUrl:
-        document.getElementById("setting-soda-signer-url")?.value || "",
-      sodaSignerToken:
-        document.getElementById("setting-soda-signer-token")?.value || "",
-      sodaClientDir:
-        document.getElementById("setting-soda-client-dir")?.value || "",
       vgChangeCover: !!document.getElementById("setting-vg-change-cover")
         ?.checked,
       vgChangeAudio: !!document.getElementById("setting-vg-change-audio")

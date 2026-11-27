@@ -20,32 +20,18 @@ import (
 	"unicode/utf16"
 
 	"github.com/dhowden/tag"
-	"github.com/guohuiyuan/music-lib/apple"
-	"github.com/guohuiyuan/music-lib/bilibili"
-	"github.com/guohuiyuan/music-lib/fivesing"
-	"github.com/guohuiyuan/music-lib/jamendo"
-	"github.com/guohuiyuan/music-lib/joox"
-	"github.com/guohuiyuan/music-lib/kugou"
-	"github.com/guohuiyuan/music-lib/kuwo"
-	"github.com/guohuiyuan/music-lib/migu"
 	"github.com/guohuiyuan/music-lib/model"
 	"github.com/guohuiyuan/music-lib/netease"
-	"github.com/guohuiyuan/music-lib/qianqian"
 	"github.com/guohuiyuan/music-lib/qq"
-	"github.com/guohuiyuan/music-lib/soda"
-	"github.com/guohuiyuan/music-lib/spotify"
 	"gorm.io/gorm"
 )
 
 var ErrFFmpegNotFound = errors.New("ffmpeg not found")
 
 const (
-	UA_Common    = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
-	UA_Mobile    = "Mozilla/5.0 (iPhone; CPU iPhone OS 9_1 like Mac OS X) AppleWebKit/601.1.46 (KHTML, like Gecko) Version/9.0 Mobile/13B143 Safari/601.1"
-	Ref_Netease  = "http://music.163.com/"
-	Ref_Bilibili = "https://www.bilibili.com/"
-	Ref_Migu     = "http://music.migu.cn/"
-	CookieFile   = "data/cookies.json"
+	UA_Common   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+	Ref_Netease = "http://music.163.com/"
+	CookieFile  = "data/cookies.json"
 )
 
 // ==========================================
@@ -156,28 +142,6 @@ func GetSearchFunc(source string) SearchFunc {
 		return netease.New(c).Search
 	case "qq":
 		return qq.New(c).Search
-	case "kugou":
-		return kugou.New(c).Search
-	case "kuwo":
-		return kuwo.New(c).Search
-	case "migu":
-		return migu.New(c).Search
-	case "bilibili":
-		return bilibili.New(c).Search
-	case "fivesing":
-		return fivesing.New(c).Search
-	case "jamendo":
-		return jamendo.New(c).Search
-	case "joox":
-		return joox.New(c).Search
-	case "qianqian":
-		return qianqian.New(c).Search
-	case "soda":
-		return NewSodaClient(c).Search
-	case "apple":
-		return apple.New(c).Search
-	case "spotify":
-		return spotify.New(c).Search
 	default:
 		return nil
 	}
@@ -190,24 +154,6 @@ func GetAlbumSearchFunc(source string) SearchPlaylistFunc {
 		return netease.New(c).SearchAlbum
 	case "qq":
 		return qq.New(c).SearchAlbum
-	case "kugou":
-		return kugou.New(c).SearchAlbum
-	case "kuwo":
-		return kuwo.New(c).SearchAlbum
-	case "migu":
-		return migu.New(c).SearchAlbum
-	case "jamendo":
-		return jamendo.New(c).SearchAlbum
-	case "joox":
-		return joox.New(c).SearchAlbum
-	case "qianqian":
-		return qianqian.New(c).SearchAlbum
-	case "soda":
-		return NewSodaClient(c).SearchAlbum
-	case "apple":
-		return apple.New(c).SearchAlbum
-	case "spotify":
-		return spotify.New(c).SearchAlbum
 	default:
 		return nil
 	}
@@ -220,28 +166,6 @@ func GetPlaylistSearchFunc(source string) SearchPlaylistFunc {
 		return netease.New(c).SearchPlaylist
 	case "qq":
 		return qq.New(c).SearchPlaylist
-	case "kugou":
-		return kugou.New(c).SearchPlaylist
-	case "kuwo":
-		return kuwo.New(c).SearchPlaylist
-	case "migu":
-		return migu.New(c).SearchPlaylist
-	case "jamendo":
-		return jamendo.New(c).SearchPlaylist
-	case "joox":
-		return joox.New(c).SearchPlaylist
-	case "qianqian":
-		return qianqian.New(c).SearchPlaylist
-	case "bilibili":
-		return bilibili.New(c).SearchPlaylist
-	case "soda":
-		return NewSodaClient(c).SearchPlaylist
-	case "fivesing":
-		return fivesing.New(c).SearchPlaylist
-	case "apple":
-		return apple.New(c).SearchPlaylist
-	case "spotify":
-		return spotify.New(c).SearchPlaylist
 	default:
 		return nil
 	}
@@ -254,24 +178,6 @@ func GetAlbumDetailFunc(source string) func(string) ([]model.Song, error) {
 		return netease.New(c).GetAlbumSongs
 	case "qq":
 		return qq.New(c).GetAlbumSongs
-	case "kugou":
-		return kugou.New(c).GetAlbumSongs
-	case "kuwo":
-		return kuwo.New(c).GetAlbumSongs
-	case "migu":
-		return migu.New(c).GetAlbumSongs
-	case "jamendo":
-		return jamendo.New(c).GetAlbumSongs
-	case "joox":
-		return joox.New(c).GetAlbumSongs
-	case "qianqian":
-		return qianqian.New(c).GetAlbumSongs
-	case "soda":
-		return NewSodaClient(c).GetAlbumSongs
-	case "apple":
-		return apple.New(c).GetAlbumSongs
-	case "spotify":
-		return spotify.New(c).GetAlbumSongs
 	default:
 		return nil
 	}
@@ -284,28 +190,6 @@ func GetPlaylistDetailFunc(source string) func(string) ([]model.Song, error) {
 		return netease.New(c).GetPlaylistSongs
 	case "qq":
 		return qq.New(c).GetPlaylistSongs
-	case "kugou":
-		return kugou.New(c).GetPlaylistSongs
-	case "kuwo":
-		return kuwo.New(c).GetPlaylistSongs
-	case "migu":
-		return migu.New(c).GetPlaylistSongs
-	case "jamendo":
-		return jamendo.New(c).GetPlaylistSongs
-	case "joox":
-		return joox.New(c).GetPlaylistSongs
-	case "qianqian":
-		return qianqian.New(c).GetPlaylistSongs
-	case "bilibili":
-		return bilibili.New(c).GetPlaylistSongs
-	case "soda":
-		return NewSodaClient(c).GetPlaylistSongs
-	case "fivesing":
-		return fivesing.New(c).GetPlaylistSongs
-	case "apple":
-		return apple.New(c).GetPlaylistSongs
-	case "spotify":
-		return spotify.New(c).GetPlaylistSongs
 	default:
 		return nil
 	}
@@ -318,12 +202,6 @@ func GetRecommendFunc(source string) func() ([]model.Playlist, error) {
 		return netease.New(c).GetRecommendedPlaylists
 	case "qq":
 		return qq.New(c).GetRecommendedPlaylists
-	case "kugou":
-		return kugou.New(c).GetRecommendedPlaylists
-	case "kuwo":
-		return kuwo.New(c).GetRecommendedPlaylists
-	case "spotify":
-		return spotify.New(c).GetRecommendedPlaylists
 	default:
 		return nil
 	}
@@ -336,22 +214,6 @@ func GetPlaylistCategoriesFunc(source string) PlaylistCategoriesFunc {
 		return netease.New(c).GetPlaylistCategories
 	case "qq":
 		return qq.New(c).GetPlaylistCategories
-	case "kugou":
-		return kugou.New(c).GetPlaylistCategories
-	case "kuwo":
-		return kuwo.New(c).GetPlaylistCategories
-	case "migu":
-		return migu.New(c).GetPlaylistCategories
-	case "joox":
-		return joox.New(c).GetPlaylistCategories
-	case "qianqian":
-		return qianqian.New(c).GetPlaylistCategories
-	case "soda":
-		return NewSodaClient(c).GetPlaylistCategories
-	case "apple":
-		return apple.New(c).GetPlaylistCategories
-	case "spotify":
-		return spotify.New(c).GetPlaylistCategories
 	default:
 		return nil
 	}
@@ -364,22 +226,6 @@ func GetCategoryPlaylistsFunc(source string) CategoryPlaylistsFunc {
 		return netease.New(c).GetCategoryPlaylists
 	case "qq":
 		return qq.New(c).GetCategoryPlaylists
-	case "kugou":
-		return kugou.New(c).GetCategoryPlaylists
-	case "kuwo":
-		return kuwo.New(c).GetCategoryPlaylists
-	case "migu":
-		return migu.New(c).GetCategoryPlaylists
-	case "joox":
-		return joox.New(c).GetCategoryPlaylists
-	case "qianqian":
-		return qianqian.New(c).GetCategoryPlaylists
-	case "soda":
-		return NewSodaClient(c).GetCategoryPlaylists
-	case "apple":
-		return apple.New(c).GetCategoryPlaylists
-	case "spotify":
-		return spotify.New(c).GetCategoryPlaylists
 	default:
 		return nil
 	}
@@ -392,18 +238,6 @@ func GetTopListsFunc(source string) TopListsFunc {
 		return netease.New(CM.Get(source)).GetTopLists
 	case "qq":
 		return qq.New(CM.Get(source)).GetTopLists
-	case "kugou":
-		return kugou.New(CM.Get(source)).GetTopLists
-	case "kuwo":
-		return kuwo.New(CM.Get(source)).GetTopLists
-	case "soda":
-		return NewSodaClient(CM.Get(source)).GetTopLists
-	case "migu":
-		return migu.New(CM.Get(source)).GetTopLists
-	case "apple":
-		return apple.New(CM.Get(source)).GetTopLists
-	case "spotify":
-		return spotify.New(CM.Get(source)).GetTopLists
 	default:
 		return nil
 	}
@@ -416,18 +250,6 @@ func GetTopListSongsFunc(source string) TopListSongsFunc {
 		return netease.New(CM.Get(source)).GetTopListSongs
 	case "qq":
 		return qq.New(CM.Get(source)).GetTopListSongs
-	case "kugou":
-		return kugou.New(CM.Get(source)).GetTopListSongs
-	case "kuwo":
-		return kuwo.New(CM.Get(source)).GetTopListSongs
-	case "soda":
-		return NewSodaClient(CM.Get(source)).GetTopListSongs
-	case "migu":
-		return migu.New(CM.Get(source)).GetTopListSongs
-	case "apple":
-		return apple.New(CM.Get(source)).GetTopListSongs
-	case "spotify":
-		return spotify.New(CM.Get(source)).GetTopListSongs
 	default:
 		return nil
 	}
@@ -441,12 +263,6 @@ func GetQRLoginCreateFunc(source string) QRLoginCreateFunc {
 		return qq.CreateQRLogin
 	case "qq_wx":
 		return qq.CreateWXQRLogin
-	case "kugou":
-		return kugou.CreateQRLogin
-	case "bilibili":
-		return bilibili.CreateQRLogin
-	case "soda":
-		return soda.CreateQRLogin
 	default:
 		return nil
 	}
@@ -460,19 +276,13 @@ func GetQRLoginCheckFunc(source string) QRLoginCheckFunc {
 		return qq.CheckQRLogin
 	case "qq_wx":
 		return qq.CheckWXQRLogin
-	case "kugou":
-		return kugou.CheckQRLogin
-	case "bilibili":
-		return bilibili.CheckQRLogin
-	case "soda":
-		return soda.CheckQRLogin
 	default:
 		return nil
 	}
 }
 
 func GetQRLoginSourceNames() []string {
-	return []string{"netease", "qq", "qq_wx", "kugou", "bilibili"}
+	return []string{"netease", "qq", "qq_wx"}
 }
 
 func GetUserPlaylistsFunc(source string) UserPlaylistsFunc {
@@ -482,23 +292,17 @@ func GetUserPlaylistsFunc(source string) UserPlaylistsFunc {
 		return netease.New(c).GetUserPlaylists
 	case "qq":
 		return qq.New(c).GetUserPlaylists
-	case "kugou":
-		return kugou.New(c).GetUserPlaylists
-	case "soda":
-		return NewSodaClient(c).GetUserPlaylists
-	case "spotify":
-		return spotify.New(c).GetUserPlaylists
 	default:
 		return nil
 	}
 }
 
 func GetUserPlaylistSourceNames() []string {
-	return []string{"netease", "qq", "kugou", "soda", "spotify"}
+	return []string{"netease", "qq"}
 }
 
 func GetRecommendSourceNames() []string {
-	return []string{"netease", "qq", "kugou", "kuwo", "spotify"}
+	return []string{"netease", "qq"}
 }
 
 func GetDownloadFunc(source string) func(*model.Song) (string, error) {
@@ -516,18 +320,7 @@ func GetDownloadFuncWithQuality(source, requestedQuality string) func(*model.Son
 			return downloadURLWithQualityFallback(provider, song, requestedQuality)
 		}
 	}
-	switch source {
-	case "bilibili":
-		return bilibili.New(c).GetDownloadURL
-	case "fivesing":
-		return fivesing.New(c).GetDownloadURL
-	case "jamendo":
-		return jamendo.New(c).GetDownloadURL
-	case "joox":
-		return joox.New(c).GetDownloadURL
-	default:
-		return nil
-	}
+	return nil
 }
 
 func GetLyricFunc(source string) func(*model.Song) (string, error) {
@@ -537,28 +330,6 @@ func GetLyricFunc(source string) func(*model.Song) (string, error) {
 		return netease.New(c).GetLyrics
 	case "qq":
 		return qq.New(c).GetLyrics
-	case "kugou":
-		return kugou.New(c).GetLyrics
-	case "kuwo":
-		return kuwo.New(c).GetLyrics
-	case "migu":
-		return migu.New(c).GetLyrics
-	case "soda":
-		return NewSodaClient(c).GetLyrics
-	case "bilibili":
-		return bilibili.New(c).GetLyrics
-	case "fivesing":
-		return fivesing.New(c).GetLyrics
-	case "jamendo":
-		return jamendo.New(c).GetLyrics
-	case "joox":
-		return joox.New(c).GetLyrics
-	case "qianqian":
-		return qianqian.New(c).GetLyrics
-	case "apple":
-		return apple.New(c).GetLyrics
-	case "spotify":
-		return spotify.New(c).GetLyrics
 	default:
 		return nil
 	}
@@ -571,28 +342,6 @@ func GetParseFunc(source string) func(string) (*model.Song, error) {
 		return netease.New(c).Parse
 	case "qq":
 		return qq.New(c).Parse
-	case "kugou":
-		return kugou.New(c).Parse
-	case "kuwo":
-		return kuwo.New(c).Parse
-	case "migu":
-		return migu.New(c).Parse
-	case "soda":
-		return NewSodaClient(c).Parse
-	case "bilibili":
-		return bilibili.New(c).Parse
-	case "fivesing":
-		return fivesing.New(c).Parse
-	case "jamendo":
-		return jamendo.New(c).Parse
-	case "joox":
-		return joox.New(c).Parse
-	case "qianqian":
-		return qianqian.New(c).Parse
-	case "apple":
-		return apple.New(c).Parse
-	case "spotify":
-		return spotify.New(c).Parse
 	default:
 		return nil
 	}
@@ -605,28 +354,6 @@ func GetParsePlaylistFunc(source string) func(string) (*model.Playlist, []model.
 		return netease.New(c).ParsePlaylist
 	case "qq":
 		return qq.New(c).ParsePlaylist
-	case "kugou":
-		return kugou.New(c).ParsePlaylist
-	case "kuwo":
-		return kuwo.New(c).ParsePlaylist
-	case "migu":
-		return migu.New(c).ParsePlaylist
-	case "jamendo":
-		return jamendo.New(c).ParsePlaylist
-	case "joox":
-		return joox.New(c).ParsePlaylist
-	case "qianqian":
-		return qianqian.New(c).ParsePlaylist
-	case "bilibili":
-		return bilibili.New(c).ParsePlaylist
-	case "soda":
-		return NewSodaClient(c).ParsePlaylist
-	case "fivesing":
-		return fivesing.New(c).ParsePlaylist
-	case "apple":
-		return apple.New(c).ParsePlaylist
-	case "spotify":
-		return spotify.New(c).ParsePlaylist
 	default:
 		return nil
 	}
@@ -639,24 +366,6 @@ func GetParseAlbumFunc(source string) func(string) (*model.Playlist, []model.Son
 		return netease.New(c).ParseAlbum
 	case "qq":
 		return qq.New(c).ParseAlbum
-	case "kugou":
-		return kugou.New(c).ParseAlbum
-	case "kuwo":
-		return kuwo.New(c).ParseAlbum
-	case "migu":
-		return migu.New(c).ParseAlbum
-	case "jamendo":
-		return jamendo.New(c).ParseAlbum
-	case "joox":
-		return joox.New(c).ParseAlbum
-	case "qianqian":
-		return qianqian.New(c).ParseAlbum
-	case "soda":
-		return NewSodaClient(c).ParseAlbum
-	case "apple":
-		return apple.New(c).ParseAlbum
-	case "spotify":
-		return spotify.New(c).ParseAlbum
 	default:
 		return nil
 	}
@@ -673,49 +382,7 @@ func DetectSource(link string) string {
 	if strings.Contains(link, "qq.com") {
 		return "qq"
 	}
-	if strings.Contains(link, "5sing") {
-		return "fivesing"
-	}
-	if strings.Contains(link, "kugou.com") {
-		return "kugou"
-	}
-	if strings.Contains(link, "kuwo.cn") {
-		return "kuwo"
-	}
-	if strings.Contains(link, "migu.cn") {
-		return "migu"
-	}
-	if strings.Contains(link, "joox.com") {
-		return "joox"
-	}
-	if strings.Contains(link, "bilibili.com") || strings.Contains(link, "b23.tv") {
-		return "bilibili"
-	}
-	if strings.Contains(link, "douyin.com") || strings.Contains(link, "qishui") {
-		return "soda"
-	}
-	if strings.Contains(link, "91q.com") {
-		return "qianqian"
-	}
-	if strings.Contains(link, "jamendo.com") {
-		return "jamendo"
-	}
-	if strings.Contains(link, "music.apple.com") || strings.Contains(link, "itunes.apple.com") {
-		return "apple"
-	}
-	if strings.Contains(link, "open.spotify.com") || strings.HasPrefix(strings.TrimSpace(link), "spotify:") {
-		return "spotify"
-	}
 	return ""
-}
-
-var spotifyTopListPlaylistIDs = map[string]string{
-	"global-top-50": "37i9dQZEVXbMDoHDwVN2tF",
-	"us-top-50":     "37i9dQZEVXbLRQDuF5jeBp",
-	"uk-top-50":     "37i9dQZEVXbLnolsZ8PSNw",
-	"jp-top-50":     "37i9dQZEVXbKXQ4mDTEBXq",
-	"au-top-50":     "37i9dQZEVXbJPcfkRz0wJ0",
-	"ca-top-50":     "37i9dQZEVXbKj23U1GF4IR",
 }
 
 func GetOriginalLink(source, id, typeStr string) string {
@@ -739,104 +406,6 @@ func GetOriginalLink(source, id, typeStr string) string {
 			return "https://y.qq.com/n/ryqq/playlist/" + id
 		}
 		return "https://y.qq.com/n/ryqq/songDetail/" + id
-	case "kugou":
-		if typeStr == "album" {
-			return "https://www.kugou.com/album/" + id + ".html"
-		}
-		if typeStr == "playlist" {
-			if strings.HasPrefix(id, "cloudlist:") {
-				return ""
-			}
-			return "https://www.kugou.com/yy/special/single/" + id + ".html"
-		}
-		return "https://www.kugou.com/song/#hash=" + id
-	case "kuwo":
-		if typeStr == "album" {
-			return "http://www.kuwo.cn/album_detail/" + id
-		}
-		if typeStr == "playlist" {
-			return "http://www.kuwo.cn/playlist_detail/" + id
-		}
-		return "http://www.kuwo.cn/play_detail/" + id
-	case "migu":
-		if typeStr == "album" {
-			return "https://music.migu.cn/v3/music/album/" + id
-		}
-		if typeStr == "playlist" {
-			return "https://music.migu.cn/v5/#/playlist?playlistId=" + id + "&playlistType=ordinary"
-		}
-		if typeStr == "song" {
-			return "https://music.migu.cn/v3/music/song/" + id
-		}
-	case "jamendo":
-		if typeStr == "album" {
-			return "https://www.jamendo.com/album/" + id
-		}
-		if typeStr == "playlist" {
-			return "https://www.jamendo.com/playlist/" + id
-		}
-		if typeStr == "song" {
-			return "https://www.jamendo.com/track/" + id
-		}
-	case "joox":
-		if typeStr == "album" {
-			return "https://www.joox.com/hk/album/" + id
-		}
-		if typeStr == "playlist" {
-			return "https://www.joox.com/hk/playlist/" + id
-		}
-		if typeStr == "song" {
-			return "https://www.joox.com/hk/single/" + id
-		}
-	case "qianqian":
-		if typeStr == "album" {
-			return "https://music.91q.com/album/" + id
-		}
-		if typeStr == "playlist" {
-			return "https://music.91q.com/songlist/" + id
-		}
-		if typeStr == "song" {
-			return "https://music.91q.com/song/" + id
-		}
-	case "soda":
-		if typeStr == "album" {
-			return "https://www.qishui.com/share/album?album_id=" + id
-		}
-		if typeStr == "playlist" {
-			return "https://www.qishui.com/playlist/" + id
-		}
-	case "bilibili":
-		return "https://www.bilibili.com/video/" + id
-	case "apple":
-		// Apple 榜单 ID 形如 most-played:songs:cn，没有独立页面，回退到官方排行榜页。
-		if parts := strings.Split(id, ":"); len(parts) == 3 && parts[0] == "most-played" {
-			return "https://music.apple.com/" + parts[2] + "/new/top-charts"
-		}
-		if typeStr == "album" {
-			return "https://music.apple.com/album/" + id
-		}
-		if typeStr == "playlist" {
-			return "https://music.apple.com/playlist/" + id
-		}
-		return "https://music.apple.com/song/" + id
-	case "spotify":
-		if typeStr == "album" {
-			return "https://open.spotify.com/album/" + id
-		}
-		if typeStr == "playlist" {
-			if playlistID, ok := spotifyTopListPlaylistIDs[id]; ok {
-				return "https://open.spotify.com/playlist/" + playlistID
-			}
-			return "https://open.spotify.com/playlist/" + id
-		}
-		return "https://open.spotify.com/track/" + id
-	case "fivesing":
-		if typeStr == "playlist" {
-			return "http://5sing.kugou.com/dj/" + id + ".html"
-		}
-		if strings.Contains(id, "/") {
-			return "http://5sing.kugou.com/" + id + ".html"
-		}
 	}
 	return ""
 }
@@ -844,18 +413,8 @@ func GetOriginalLink(source, id, typeStr string) string {
 // sourceCookieHostSuffixes 限定各音源的 Cookie 只能发往对应平台的域名。
 // 播放直链或封面地址可能来自 CDN，但绝不能把登录 Cookie 带到任意外部主机。
 var sourceCookieHostSuffixes = map[string][]string{
-	"apple":    {"apple.com"},
-	"bilibili": {"bilibili.com", "bilivideo.com", "bilivideo.cn", "biliapi.net", "hdslb.com"},
-	"fivesing": {"5sing.com", "kugou.com"},
-	"jamendo":  {"jamendo.com", "jamendo.net"},
-	"joox":     {"joox.com", "jooxcdn.com"},
-	"kugou":    {"kugou.com", "kugou.net", "kgimg.com"},
-	"kuwo":     {"kuwo.cn", "kuwo.com", "kwcdn.com"},
-	"migu":     {"migu.cn", "migumusic.com", "12530.com"},
-	"netease":  {"163.com", "126.net", "127.net", "netease.com"},
-	"qianqian": {"taihe.com", "91q.com", "baidu.com", "bdstatic.com", "bdimg.com"},
-	"qq":       {"qq.com", "qqmusic.qq.com", "tencentmusic.com", "gtimg.cn", "qpic.cn"},
-	"soda":     {"douyin.com", "douyinvod.com", "douyinpic.com", "douyinstatic.com", "qishui.com", "bytecdn.cn", "bytecdntp.com", "pstatp.com", "byteimg.com", "snssdk.com", "ibytedtos.com"},
+	"netease": {"163.com", "126.net", "127.net", "netease.com"},
+	"qq":      {"qq.com", "qqmusic.qq.com", "tencentmusic.com", "gtimg.cn", "qpic.cn"},
 }
 
 func sourceCookieHostAllowed(source, host string) bool {
@@ -886,20 +445,13 @@ func BuildSourceRequest(method, urlStr, source, rangeHeader string) (*http.Reque
 		req.Header.Set("Range", rangeHeader)
 	}
 	req.Header.Set("User-Agent", UA_Common)
-	if source == "bilibili" {
-		req.Header.Set("Referer", Ref_Bilibili)
-	}
 	if source == "netease" {
 		req.Header.Set("Referer", Ref_Netease)
-	}
-	if source == "migu" {
-		req.Header.Set("User-Agent", UA_Mobile)
-		req.Header.Set("Referer", Ref_Migu)
 	}
 	if source == "qq" {
 		req.Header.Set("Referer", "http://y.qq.com")
 	}
-	if cookie := CM.Get(source); cookie != "" && source != "spotify" && sourceCookieHostAllowed(source, req.URL.Hostname()) {
+	if cookie := CM.Get(source); cookie != "" && sourceCookieHostAllowed(source, req.URL.Hostname()) {
 		req.Header.Set("Cookie", cookie)
 	}
 	return req, nil
@@ -909,7 +461,7 @@ func ValidatePlayable(song *model.Song) bool {
 	if song == nil || song.ID == "" || song.Source == "" {
 		return false
 	}
-	if song.Source == "soda" || song.Source == "fivesing" || song.Source == "local" || song.Source == "local-file" {
+	if song.Source == "local" || song.Source == "local-file" {
 		return false
 	}
 	fn := GetDownloadFunc(song.Source)
@@ -1145,31 +697,30 @@ func OpenBrowser(url string) {
 }
 
 func GetAllSourceNames() []string {
-	// UI surfaces share this order: catalog/download coverage first, then
-	// quality-capable and niche sources, with local files last.
-	return []string{"netease", "qq", "kugou", "kuwo", "migu", "soda", "apple", "spotify", "qianqian", "joox", "bilibili", "fivesing", "jamendo", "local"}
+	// UI surfaces share this order: online sources first, with local files last.
+	return []string{"netease", "qq", "local"}
 }
 
 func GetPlaylistSourceNames() []string {
-	return []string{"netease", "qq", "kugou", "kuwo", "migu", "jamendo", "joox", "qianqian", "bilibili", "soda", "fivesing", "apple", "spotify"}
+	return []string{"netease", "qq"}
 }
 
 func GetAlbumSourceNames() []string {
-	return []string{"netease", "qq", "kugou", "kuwo", "migu", "jamendo", "joox", "qianqian", "soda", "apple", "spotify"}
+	return []string{"netease", "qq"}
 }
 
 func GetPlaylistCategorySourceNames() []string {
-	return []string{"netease", "qq", "kugou", "kuwo", "migu", "qianqian", "joox", "soda", "apple", "spotify"}
+	return []string{"netease", "qq"}
 }
 
 func GetTopListSourceNames() []string {
-	return []string{"netease", "qq", "kugou", "kuwo", "soda", "migu", "apple", "spotify"}
+	return []string{"netease", "qq"}
 }
 
 func GetDefaultSourceNames() []string {
 	allSources := GetAllSourceNames()
 	var defaultSources []string
-	excluded := map[string]bool{"bilibili": true, "joox": true, "jamendo": true, "fivesing": true, "spotify": true, "local": true}
+	excluded := map[string]bool{"local": true}
 	for _, source := range allSources {
 		if !excluded[source] {
 			defaultSources = append(defaultSources, source)
@@ -1180,20 +731,9 @@ func GetDefaultSourceNames() []string {
 
 func GetSourceDescription(source string) string {
 	descriptions := map[string]string{
-		"netease":  "网易云音乐",
-		"qq":       "QQ音乐",
-		"kugou":    "酷狗音乐",
-		"kuwo":     "酷我音乐",
-		"migu":     "咪咕音乐",
-		"fivesing": "5sing",
-		"jamendo":  "Jamendo (CC)",
-		"joox":     "JOOX",
-		"qianqian": "千千音乐",
-		"soda":     "汽水音乐",
-		"bilibili": "Bilibili",
-		"apple":    "Apple Music",
-		"spotify":  "Spotify",
-		"local":    "本地音乐",
+		"netease": "网易云音乐",
+		"qq":      "QQ音乐",
+		"local":   "本地音乐",
 	}
 	if desc, exists := descriptions[source]; exists {
 		return desc

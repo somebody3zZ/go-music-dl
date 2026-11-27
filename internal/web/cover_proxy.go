@@ -16,11 +16,7 @@ var errUnsafeCoverURL = safefetch.ErrUnsafeURL
 var fetchCoverImage = fetchPublicCoverImage
 
 func fetchPublicCoverImage(rawURL, source string) ([]byte, string, error) {
-	userAgent := core.UA_Common
-	if source == "migu" {
-		userAgent = core.UA_Mobile
-	}
-	return safefetch.FetchImage(rawURL, userAgent, core.SourceReferer(source), maxCoverImageBytes)
+	return safefetch.FetchImage(rawURL, core.UA_Common, core.SourceReferer(source), maxCoverImageBytes)
 }
 
 func validateCoverURL(parsed *url.URL) error {

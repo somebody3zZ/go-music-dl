@@ -8,9 +8,7 @@ import (
 	"strings"
 
 	"github.com/guohuiyuan/go-music-dl/internal/safefetch"
-	"github.com/guohuiyuan/music-lib/migu"
 	"github.com/guohuiyuan/music-lib/model"
-	"github.com/guohuiyuan/music-lib/soda"
 	"github.com/guohuiyuan/music-lib/utils"
 )
 
@@ -313,97 +311,7 @@ func sanitizeDownloadPathSegment(value string) string {
 	return strings.Trim(utils.SanitizeFilename(value), " .")
 }
 
-// ResolveSodaDownloadInfo applies the configured or requested quality and
-// falls back through lower Soda tiers when the requested stream is missing.
-func ResolveSodaDownloadInfo(song *model.Song, requestedQuality string) (*soda.DownloadInfo, error) {
-	cookie := CM.Get("soda")
-	sodaInst := NewSodaClient(cookie)
-	return resolveWithAudioQualityFallback(
-		song,
-		requestedQuality,
-		func(quality string) (*soda.DownloadInfo, error) {
-			return sodaInst.GetDownloadInfoWithQuality(song, quality)
-		},
-		func(info *soda.DownloadInfo) bool {
-			return info != nil && strings.TrimSpace(info.URL) != ""
-		},
-	)
-}
-
-// FetchDecryptedSodaAudio 下载并解密 soda（汽水）加密音频流，返回明文音频字节。
-func FetchDecryptedSodaAudio(song *model.Song) ([]byte, error) {
-	info, err := ResolveSodaDownloadInfo(song, "")
-	if err != nil {
-		return nil, err
-	}
-
-	encryptedData, _, err := FetchBytesWithMime(info.URL, "soda")
-	if err != nil {
-		return nil, err
-	}
-
-	// 汽水 SEO 路径返回明文 m4a（无 play_auth），只需下载无需解密。
-	if strings.TrimSpace(info.PlayAuth) == "" {
-		return encryptedData, nil
-	}
-	return soda.DecryptAudio(encryptedData, info.PlayAuth)
-}
-
-// ResolveMiguDownloadInfo applies the configured or requested quality and
-// falls back through lower Migu tiers when the requested stream is missing.
-func ResolveMiguDownloadInfo(song *model.Song, requestedQuality string) (*migu.DownloadInfo, error) {
-	miguInst := migu.New(CM.Get("migu"))
-	return resolveWithAudioQualityFallback(
-		song,
-		requestedQuality,
-		func(quality string) (*migu.DownloadInfo, error) {
-			return miguInst.GetDownloadInfoWithQuality(song, quality)
-		},
-		func(info *migu.DownloadInfo) bool {
-			return info != nil && strings.TrimSpace(info.URL) != ""
-		},
-	)
-}
-
-// FetchDecryptedMiguAudio downloads a Migu stream and decrypts Z3D output.
-func FetchDecryptedMiguAudio(song *model.Song) ([]byte, error) {
-	info, err := ResolveMiguDownloadInfo(song, "")
-	if err != nil {
-		return nil, err
-	}
-	return fetchMiguAudio(info)
-}
-
-func fetchMiguAudio(info *migu.DownloadInfo) ([]byte, error) {
-	if info == nil {
-		return nil, errors.New("migu download info is nil")
-	}
-	fileData, _, err := FetchBytesWithMime(info.URL, "migu")
-	if err != nil {
-		return nil, err
-	}
-	if !info.Encrypted {
-		return fileData, nil
-	}
-	return migu.DecryptAudio(fileData, info.FileKey)
-}
-
 func fetchSongAudio(song *model.Song) ([]byte, string, error) {
-	if song.Source == "soda" {
-		finalData, err := FetchDecryptedSodaAudio(song)
-		if err != nil {
-			return nil, "", err
-		}
-		return finalData, "", nil
-	}
-	if song.Source == "migu" {
-		finalData, err := FetchDecryptedMiguAudio(song)
-		if err != nil {
-			return nil, "", err
-		}
-		return finalData, "", nil
-	}
-
 	dlFunc := GetDownloadFunc(song.Source)
 	if dlFunc == nil {
 		return nil, "", fmt.Errorf("unsupported source: %s", song.Source)

@@ -51,7 +51,7 @@ func TestDownloadWholePlaylistHasNoPageOr2000SongLimit(t *testing.T) {
 	t.Cleanup(func() { playlistDetailFuncProvider = original })
 	playlistDetailFuncProvider = func(source string) func(string) ([]model.Song, error) {
 		return func(id string) ([]model.Song, error) {
-			if source != "kuwo" || id != "large" {
+			if source != "qq" || id != "large" {
 				t.Fatalf("unexpected container %s %s", source, id)
 			}
 			songs := make([]model.Song, 2205)
@@ -61,7 +61,7 @@ func TestDownloadWholePlaylistHasNoPageOr2000SongLimit(t *testing.T) {
 			return songs, nil
 		}
 	}
-	req := downloadContainerRequest{RequestID: "whole", Kind: "playlist", ID: "large", Source: "kuwo", Embed: true}
+	req := downloadContainerRequest{RequestID: "whole", Kind: "playlist", ID: "large", Source: "qq", Embed: true}
 	w := containerRequest(r, "/api/downloads/queue/container", req)
 	if w.Code != 202 {
 		t.Fatal(w.Code, w.Body.String())
@@ -74,7 +74,7 @@ func TestDownloadWholePlaylistHasNoPageOr2000SongLimit(t *testing.T) {
 		t.Fatal(w.Body.String())
 	}
 	tasks, total, _, err := q.List(45, 50, "")
-	if err != nil || total != 2205 || len(tasks) != 5 || tasks[4].Name != "Song 2204" || tasks[4].Source != "kuwo" {
+	if err != nil || total != 2205 || len(tasks) != 5 || tasks[4].Name != "Song 2204" || tasks[4].Source != "qq" {
 		t.Fatal(total, tasks, err)
 	}
 	w = containerRequest(r, "/api/downloads/queue/container", req)
@@ -159,7 +159,7 @@ func TestDownloadManualCollectionSkipsLocalAudioAndIncludesAllPages(t *testing.T
 		t.Fatal(err)
 	}
 	for i := 0; i < 125; i++ {
-		if err := db.Create(&SavedSong{CollectionID: col.ID, SongID: fmt.Sprint(i), Source: "kuwo", Name: fmt.Sprint(i)}).Error; err != nil {
+		if err := db.Create(&SavedSong{CollectionID: col.ID, SongID: fmt.Sprint(i), Source: "qq", Name: fmt.Sprint(i)}).Error; err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -183,10 +183,10 @@ func TestDownloadContainerUpstreamErrorDoesNotEnqueuePartialResults(t *testing.T
 	t.Cleanup(func() { playlistDetailFuncProvider = original })
 	playlistDetailFuncProvider = func(string) func(string) ([]model.Song, error) {
 		return func(string) ([]model.Song, error) {
-			return []model.Song{{ID: "partial", Source: "kuwo"}}, errors.New("upstream error")
+			return []model.Song{{ID: "partial", Source: "qq"}}, errors.New("upstream error")
 		}
 	}
-	w := containerRequest(r, "/api/downloads/queue/container", downloadContainerRequest{RequestID: "failed", Kind: "playlist", ID: "playlist", Source: "kuwo"})
+	w := containerRequest(r, "/api/downloads/queue/container", downloadContainerRequest{RequestID: "failed", Kind: "playlist", ID: "playlist", Source: "qq"})
 	if w.Code != 400 {
 		t.Fatal(w.Code, w.Body.String())
 	}
@@ -301,8 +301,8 @@ func TestDeleteCollectionRemovesReferencesAndKeepsFilesAndQueue(t *testing.T) {
 	r, q := setupContainerTests(t)
 	col := Collection{Name: "Disposable"}
 	db.Create(&col)
-	db.Create(&SavedSong{CollectionID: col.ID, SongID: "song", Source: "kuwo", Name: "Song"})
-	if _, err := q.Enqueue("saved-queue", []core.DownloadTaskInput{{Song: model.Song{ID: "song", Source: "kuwo", Name: "Song"}, Directory: t.TempDir()}}); err != nil {
+	db.Create(&SavedSong{CollectionID: col.ID, SongID: "song", Source: "qq", Name: "Song"})
+	if _, err := q.Enqueue("saved-queue", []core.DownloadTaskInput{{Song: model.Song{ID: "song", Source: "qq", Name: "Song"}, Directory: t.TempDir()}}); err != nil {
 		t.Fatal(err)
 	}
 	audio := filepath.Join(t.TempDir(), "audio.mp3")
@@ -350,7 +350,7 @@ func TestDeleteCollectionRollsBackSavedSongsOnFailure(t *testing.T) {
 	r, _ := setupContainerTests(t)
 	col := Collection{Name: "Rollback"}
 	db.Create(&col)
-	db.Create(&SavedSong{CollectionID: col.ID, SongID: "keep", Source: "kuwo"})
+	db.Create(&SavedSong{CollectionID: col.ID, SongID: "keep", Source: "qq"})
 	name := "test:fail_collection_delete"
 	if err := db.Callback().Delete().Before("gorm:delete").Register(name, func(tx *gorm.DB) {
 		if tx.Statement.Table == "collections" {
@@ -392,10 +392,10 @@ func TestWholeDownloadButtonsRenderOnCardsAndDetail(t *testing.T) {
 			r, _ := setupContainerTests(t)
 			r.SetHTMLTemplate(newTestTemplate(t))
 			r.GET("/test-card", func(c *gin.Context) {
-				renderIndex(c, nil, []model.Playlist{{ID: "remote1", Source: "kuwo", Name: "Container", Creator: "Container Artist", TrackCount: 125}}, "", []string{"kuwo"}, "", kind, "", "", "", false, "", nil)
+				renderIndex(c, nil, []model.Playlist{{ID: "remote1", Source: "qq", Name: "Container", Creator: "Container Artist", TrackCount: 125}}, "", []string{"qq"}, "", kind, "", "", "", false, "", nil)
 			})
 			r.GET("/test-detail", func(c *gin.Context) {
-				renderIndex(c, []model.Song{{ID: "s1", Source: "kuwo", Name: "Song"}}, nil, "", []string{"kuwo"}, "", kind, "", "", "", false, "", &importCollectionMeta{Enabled: true, ContentType: kind, ExternalID: "remote1", Source: "kuwo", Creator: "Container Artist"})
+				renderIndex(c, []model.Song{{ID: "s1", Source: "qq", Name: "Song"}}, nil, "", []string{"qq"}, "", kind, "", "", "", false, "", &importCollectionMeta{Enabled: true, ContentType: kind, ExternalID: "remote1", Source: "qq", Creator: "Container Artist"})
 			})
 			for _, path := range []string{"/test-card", "/test-detail"} {
 				w := httptest.NewRecorder()

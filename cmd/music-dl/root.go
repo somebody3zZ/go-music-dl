@@ -28,14 +28,7 @@ var rootCmd = &cobra.Command{
 
 支持的音乐源:
   - netease   (网易云音乐)
-  - qq        (QQ音乐)
-  - kugou     (酷狗音乐)
-  - kuwo      (酷我音乐)
-  - migu      (咪咕音乐)
-  - qianqian  (千千音乐)
-  - soda      (汽水音乐)
-  - fivesing  (5sing原创)
-  - ... 以及 jamendo, joox, bilibili 等
+  - qq        (QQ音乐，含微信登录变体 qq_wx)
 
 特性:
   - TUI 交互式界面，支持空格多选
@@ -91,7 +84,7 @@ func init() {
 	rootCmd.Flags().StringVarP(&urlStr, "url", "u", "", "通过指定的歌曲URL下载音乐 (开发中)")
 
 	// [优化] 明确提示可用源
-	rootCmd.Flags().StringSliceVarP(&sources, "sources", "s", []string{}, "指定搜索源，用逗号分隔 (e.g. netease,qq,kugou)")
+	rootCmd.Flags().StringSliceVarP(&sources, "sources", "s", []string{}, "指定搜索源，用逗号分隔 (e.g. netease,qq)")
 
 	rootCmd.Flags().StringVarP(&outDir, "outdir", "o", "data/downloads", "指定下载目录")
 	rootCmd.Flags().BoolVar(&withCover, "cover", true, "同时下载封面图片 (默认开启，使用 --cover=false 关闭)")

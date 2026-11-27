@@ -110,29 +110,25 @@ func setDownloadHeader(c *gin.Context, filename string) {
 func publicWebSettings() core.WebSettings {
 	settings := core.GetWebSettings()
 	settings.WebDAVPassword = ""
-	// 签名服务 token 等同取流能力，不回显到页面（留空保存时保留旧值）。
-	settings.SodaSignerToken = ""
 	return settings
 }
 
-// webSettingsPayload 在公开设置上追加运行时状态（不落库）：本机签名器是否可用。
+// webSettingsPayload 在公开设置上追加运行时状态（不落库）。
 type webSettingsPayload struct {
 	core.WebSettings
-	SodaLocalSignerAvailable bool                                  `json:"sodaLocalSignerAvailable"`
-	AudioQualityChoices      map[string][]model.AudioQualityOption `json:"audioQualityChoices"`
-	AudioQualityOptions      map[string][]model.AudioQualityOption `json:"audioQualityOptions"`
-	AudioQualityWarnings     map[string]string                     `json:"audioQualityWarnings,omitempty"`
+	AudioQualityChoices  map[string][]model.AudioQualityOption `json:"audioQualityChoices"`
+	AudioQualityOptions  map[string][]model.AudioQualityOption `json:"audioQualityOptions"`
+	AudioQualityWarnings map[string]string                     `json:"audioQualityWarnings,omitempty"`
 }
 
 func publicWebSettingsPayload() webSettingsPayload {
 	qualityChoices := core.GetAllAudioQualityChoices()
 	qualityOptions, qualityWarnings := core.GetAllAudioQualityOptions()
 	payload := webSettingsPayload{
-		WebSettings:              publicWebSettings(),
-		SodaLocalSignerAvailable: core.LocalSodaSignerAvailable(),
-		AudioQualityChoices:      qualityChoices,
-		AudioQualityOptions:      qualityOptions,
-		AudioQualityWarnings:     qualityWarnings,
+		WebSettings:          publicWebSettings(),
+		AudioQualityChoices:  qualityChoices,
+		AudioQualityOptions:  qualityOptions,
+		AudioQualityWarnings: qualityWarnings,
 	}
 	return payload
 }
@@ -259,61 +255,6 @@ func cookieCaptureHints() map[string]cookieCaptureHint {
 			LoginURL: "https://y.qq.com",
 			Domain:   "u.y.qq.com",
 			Hint:     "登录并播放一首歌后筛选该域请求；也可使用右侧 QQ / 微信扫码登录。",
-		},
-		"kugou": {
-			LoginURL: "https://www.kugou.com",
-			Domain:   "www.kugou.com",
-			Hint:     "登录后打开任意歌单或播放页，筛选 /api/ 请求。",
-		},
-		"kuwo": {
-			LoginURL: "https://www.kuwo.cn",
-			Domain:   "www.kuwo.cn",
-			Hint:     "登录并播放一首歌，筛选同域请求。",
-		},
-		"migu": {
-			LoginURL: "https://music.migu.cn",
-			Domain:   "music.migu.cn",
-			Hint:     "登录并播放一首歌，筛选同域的音乐接口请求。",
-		},
-		"fivesing": {
-			LoginURL: "https://5sing.kugou.com",
-			Domain:   "5sing.kugou.com",
-			Hint:     "登录后打开歌曲或歌单页面，筛选同域请求。",
-		},
-		"jamendo": {
-			LoginURL: "https://www.jamendo.com",
-			Domain:   "www.jamendo.com",
-			Hint:     "普通试听通常不需要 Cookie；需要账号态时登录后筛选同域请求。",
-		},
-		"joox": {
-			LoginURL: "https://www.joox.com",
-			Domain:   "www.joox.com",
-			Hint:     "登录并播放一首歌，筛选同域请求。",
-		},
-		"qianqian": {
-			LoginURL: "https://music.taihe.com",
-			Domain:   "music.taihe.com",
-			Hint:     "登录并播放一首歌，筛选同域请求。",
-		},
-		"soda": {
-			LoginURL: "https://www.qishui.com",
-			Domain:   "api.qishui.com",
-			Hint:     "登录并播放一首歌，筛选 api.qishui.com/luna/ 请求；扫码登录成功后也会自动保存 Cookie。",
-		},
-		"bilibili": {
-			LoginURL: "https://www.bilibili.com",
-			Domain:   "api.bilibili.com",
-			Hint:     "登录并播放任意视频或音频，筛选该域请求；Cookie 中通常包含 SESSDATA。",
-		},
-		"spotify": {
-			LoginURL: "https://open.spotify.com",
-			Domain:   "api.spotify.com",
-			Hint:     `No credentials are required for song, album, and playlist search, public link parsing, charts, or lyrics. Searches use Spotify's anonymous Web Player when no credentials are configured. Optional official JSON: {"client_id":"...","client_secret":"...","refresh_token":"...","market":"US"}; personal playlists still require OAuth. Full tracks remain DRM protected and only public previews can be played or downloaded.`,
-		},
-		"apple": {
-			LoginURL: "https://music.apple.com",
-			Domain:   "amp-api.music.apple.com",
-			Hint:     "登录后播放一首歌并刷新页面，筛选该域请求；Cookie 中至少应包含 media-user-token。",
 		},
 	}
 }
