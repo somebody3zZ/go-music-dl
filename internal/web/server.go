@@ -492,7 +492,6 @@ func NormalizeBasePath(p string) string {
 
 type StartOptions struct {
 	ShouldOpenBrowser bool
-	DisableAuth       bool
 	ListenHost        string
 	BasePath          string
 }
@@ -503,22 +502,13 @@ func Start(port string, shouldOpenBrowser bool, basePath string) {
 
 func StartDesktop(port string) {
 	StartWithOptions(port, StartOptions{
-		DisableAuth: true,
-		ListenHost:  "127.0.0.1",
+		ListenHost: "127.0.0.1",
 	})
 }
 
 func StartWithOptions(port string, opts StartOptions) {
 	RoutePrefix = NormalizeBasePath(opts.BasePath)
 	core.CM.Load()
-	if !opts.DisableAuth {
-		settings, err := core.GetWebAuthSettings()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Failed to read web auth settings: %v\n", err)
-		} else if token, tokenErr := prepareSetupToken(settings); tokenErr == nil && token != "" {
-			fmt.Printf("Web setup token: %s\nOpen %s/setup and keep this startup terminal private until setup is complete.\n", token, RoutePrefix)
-		}
-	}
 	InitDB()
 	defer CloseDB()
 
@@ -571,11 +561,10 @@ func StartWithOptions(port string, opts StartOptions) {
 		panic(fmt.Sprintf("load embedded vendor assets: %v", err))
 	}
 	api.StaticFS("/vendor", http.FS(vendorAssets))
-	configAPI := bindAuthMiddleware(api, opts)
 
-	configAPI.HEAD("/cookies", func(c *gin.Context) { c.Status(http.StatusNoContent) })
-	configAPI.GET("/cookies", func(c *gin.Context) { c.JSON(200, core.CM.GetAll()) })
-	configAPI.POST("/cookies", func(c *gin.Context) {
+	api.HEAD("/cookies", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	api.GET("/cookies", func(c *gin.Context) { c.JSON(200, core.CM.GetAll()) })
+	api.POST("/cookies", func(c *gin.Context) {
 		var req map[string]string
 		if err := c.ShouldBindJSON(&req); err == nil {
 			core.CM.SetAll(req)
@@ -589,7 +578,7 @@ func StartWithOptions(port string, opts StartOptions) {
 	api.GET("/settings", func(c *gin.Context) {
 		c.JSON(200, publicWebSettingsPayload())
 	})
-	configAPI.POST("/settings", func(c *gin.Context) {
+	api.POST("/settings", func(c *gin.Context) {
 		var req core.WebSettings
 		if err := c.ShouldBindJSON(&req); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid settings payload"})
@@ -605,10 +594,10 @@ func StartWithOptions(port string, opts StartOptions) {
 		}
 		c.JSON(200, publicWebSettingsPayload())
 	})
-	configAPI.POST("/open_download_dir", openDownloadDirectoryHandler)
+	api.POST("/open_download_dir", openDownloadDirectoryHandler)
 
-	RegisterMusicRoutes(api, configAPI)
-	RegisterQRLoginRoutes(configAPI)
+	RegisterMusicRoutes(api)
+	RegisterQRLoginRoutes(api)
 	RegisterCollectionRoutes(api)
 	RegisterUpdateRoutes(api)
 
@@ -654,14 +643,4 @@ func StartWithOptions(port string, opts StartOptions) {
 
 func embeddedVendorFS() (fs.FS, error) {
 	return fs.Sub(templateFS, "templates/static/vendor")
-}
-
-func bindAuthMiddleware(api *gin.RouterGroup, opts StartOptions) *gin.RouterGroup {
-	bindAuthRoutes(api)
-	if opts.DisableAuth {
-		return api
-	}
-	configAPI := api.Group("")
-	configAPI.Use(authRequired(core.GetWebAuthSettings))
-	return configAPI
 }

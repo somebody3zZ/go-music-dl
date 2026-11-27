@@ -272,12 +272,6 @@ body.tv-ui .rt-btn {
     font-size: 18px;
 }
 
-body.tv-ui #auth-float-form button {
-    width: 44px;
-    height: 44px;
-    font-size: 18px;
-}
-
 body.tv-ui .rt-page-num {
     width: 40px;
     min-height: 40px;
@@ -1084,111 +1078,9 @@ body.batch-mode .song-card { padding-left: 10px; }
 }
 .rt-page-num:hover { background: var(--primary-faint); }
 
-.auth-float { margin: 0; display: flex; align-items: center; justify-content: center; }
-.rt-form { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; }
-#auth-float-form button { border: none; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; font-size: 15px; }
-#auth-float-form.auth-login button { background: var(--primary-faint); color: var(--primary-strong); border: 1px solid rgba(var(--primary-strong-rgb), 0.3); }
-#auth-float-form.auth-logout button { background: #fff1f2; color: #e11d48; border: 1px solid rgba(225, 29, 72, 0.3); }
-#auth-float-form.auth-login button:hover { background: var(--primary-color); color: white; transform: scale(1.1); box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.4); }
-#auth-float-form.auth-logout button:hover { background: #e11d48; color: white; transform: scale(1.1); }
 .rt-btn:focus-visible {
     outline: 2px solid var(--primary-strong);
     outline-offset: 2px;
-}
-
-.auth-page {
-    justify-content: center;
-    padding: 32px 20px;
-}
-
-.auth-shell {
-    width: 100%;
-    max-width: 420px;
-    z-index: 1;
-}
-
-.auth-card {
-    background: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(255,255,255,0.6);
-    border-radius: 20px;
-    box-shadow: var(--shadow-active);
-    padding: 34px;
-    backdrop-filter: blur(10px);
-}
-
-.auth-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--primary-color);
-    text-decoration: none;
-    font-weight: 800;
-    margin-bottom: 18px;
-}
-
-.auth-brand-icon {
-    font-size: 22px;
-}
-
-.auth-card h1 {
-    text-align: left;
-    margin-bottom: 10px;
-    font-size: 1.8rem;
-}
-
-.auth-hint {
-    margin: 0 0 24px;
-    color: var(--text-sub);
-    line-height: 1.6;
-    font-size: 14px;
-}
-
-.auth-error {
-    margin-bottom: 18px;
-}
-
-.auth-form {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.auth-field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    font-weight: 700;
-    color: var(--text-main);
-    font-size: 14px;
-}
-
-.auth-field input {
-    width: 100%;
-    box-sizing: border-box;
-}
-
-.auth-field-hint {
-    margin: -8px 0 0;
-    padding: 10px 12px;
-    border: 1px solid var(--primary-soft);
-    border-radius: 10px;
-    background: var(--primary-faint);
-    color: var(--primary-deep);
-    font-size: 12px;
-    line-height: 1.55;
-}
-.auth-field-hint code {
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-.auth-submit {
-    min-height: 48px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 6px;
 }
 
 /* Modals */
@@ -2096,8 +1988,6 @@ body.batch-mode .song-card { padding-left: 10px; }
     
     .btn-circle { width: 34px; height: 34px; font-size: 13px; }
     
-    .auth-page { padding: 24px 14px; }
-    .auth-card { padding: 26px 20px; border-radius: 16px; }
     .modal { width: 92%; max-height: 85vh; padding: 20px; }
     .local-upload-btn { width: 100%; justify-content: center; box-sizing: border-box; }
     .song-list-actions { width: 100%; justify-content: flex-start; margin-top: 8px; }
@@ -2743,17 +2633,7 @@ html[data-theme="dark"] .queue-secondary-action {
     transform: scale(0.96);
 }
 
-/* Align Auth page & Modals with homepage polish */
-.auth-brand {
-    transition: transform 0.2s ease, opacity 0.2s ease;
-}
-.auth-brand:hover {
-    transform: translateY(-1px);
-    opacity: 0.9;
-}
-.auth-brand:active {
-    transform: scale(0.97);
-}
+/* Align Modals with homepage polish */
 .modal {
     animation: modalSoftIn 0.18s ease-out;
 }
@@ -2781,13 +2661,12 @@ html[data-theme="dark"] .queue-secondary-action {
     transform: scale(0.98);
 }
 
-/* Dark theme parity for subpages, auth page, pagination, empty states & modals */
+/* Dark theme parity for subpages, pagination, empty states & modals */
 html[data-theme="dark"] :is(
     .list-header,
     .category-current-bar,
     .pagination-bar,
     .no-results,
-    .auth-card,
     .app-toast,
     .collection-item){
     background-color: #111827 !important;
@@ -2832,8 +2711,7 @@ html[data-theme="dark"] .song-card.playing-active {
     background-color: rgba(var(--primary-rgb), 0.15) !important;
     border-color: var(--primary-color) !important;
 }
-html[data-theme="dark"] .settings-panel-hint,
-html[data-theme="dark"] .auth-field-hint {
+html[data-theme="dark"] .settings-panel-hint {
     background: rgba(var(--primary-rgb), 0.12);
     border-color: rgba(var(--primary-rgb), 0.3);
     color: #a7f3d0;

@@ -11,7 +11,6 @@ import (
 func TestPagesUseEmbeddedVendorAssets(t *testing.T) {
 	pages := []string{
 		"templates/pages/index.html",
-		"templates/pages/auth.html",
 	}
 	for _, page := range pages {
 		content, err := templateFS.ReadFile(page)

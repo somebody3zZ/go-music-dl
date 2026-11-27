@@ -23,7 +23,7 @@ func TestCoverProxyRejectsPrivateAndUnsafeTargets(t *testing.T) {
 	defer upstream.Close()
 
 	router := gin.New()
-	RegisterMusicRoutes(router.Group(RoutePrefix), router.Group(RoutePrefix))
+	RegisterMusicRoutes(router.Group(RoutePrefix))
 
 	for _, target := range []string{
 		upstream.URL + "/cover.png",
@@ -50,7 +50,7 @@ func TestDownloadCoverRejectsPrivateTarget(t *testing.T) {
 	t.Cleanup(func() { fetchCoverImage = oldFetch })
 
 	router := gin.New()
-	RegisterMusicRoutes(router.Group(RoutePrefix), router.Group(RoutePrefix))
+	RegisterMusicRoutes(router.Group(RoutePrefix))
 
 	req := httptest.NewRequest(http.MethodGet, RoutePrefix+"/download_cover?url="+url.QueryEscape("http://127.0.0.1/cover.png")+"&name=x", nil)
 	rec := httptest.NewRecorder()
@@ -70,7 +70,7 @@ func TestDownloadCoverUsesDetectedImageType(t *testing.T) {
 	t.Cleanup(func() { fetchCoverImage = oldFetch })
 
 	router := gin.New()
-	RegisterMusicRoutes(router.Group(RoutePrefix), router.Group(RoutePrefix))
+	RegisterMusicRoutes(router.Group(RoutePrefix))
 	req := httptest.NewRequest(http.MethodGet, RoutePrefix+"/download_cover?url="+url.QueryEscape("https://cdn.example/cover.png")+"&name=song&artist=artist", nil)
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)

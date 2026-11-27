@@ -1027,64 +1027,6 @@ async function fetchWebSettings() {
   } catch (_) {}
 }
 
-function systemConfigReturnURL() {
-  const url = new URL(window.location.href);
-  url.searchParams.set(OPEN_CONFIG_QUERY, "1");
-  return url.pathname + url.search + url.hash;
-}
-
-function redirectToConfigAuth(setupRequired = false) {
-  const next = encodeURIComponent(systemConfigReturnURL());
-  window.location.href = `${API_ROOT}/${setupRequired ? "setup" : "login"}?next=${next}`;
-}
-
-function handleConfigAuthResponse(response, payload = null) {
-  if (response.status !== 401) return false;
-  redirectToConfigAuth(!!(payload && payload.setupRequired));
-  return true;
-}
-
-function setAuthFloatLoggedIn(loggedIn) {
-  const form = document.getElementById("auth-float-form");
-  const icon = document.getElementById("auth-float-icon");
-  if (!form || !icon) return;
-  form.dataset.loggedIn = loggedIn ? "1" : "0";
-  form.title = loggedIn ? "退出登录" : "登录";
-  form.classList.toggle("auth-login", !loggedIn);
-  form.classList.toggle("auth-logout", loggedIn);
-  icon.className = loggedIn
-    ? "fa-solid fa-arrow-right-from-bracket"
-    : "fa-solid fa-right-to-bracket";
-}
-
-async function refreshAuthFloat() {
-  try {
-    // 桌面模式（127.0.0.1:37777）无认证概念，直接显示未登录
-    if (window.location.port === "37777" && window.location.hostname === "127.0.0.1") {
-      setAuthFloatLoggedIn(false);
-      return;
-    }
-    const response = await fetch(API_ROOT + "/cookies", {
-      method: "HEAD",
-      headers: { Accept: "application/json" },
-    });
-    setAuthFloatLoggedIn(response.ok);
-  } catch (_) {
-    setAuthFloatLoggedIn(false);
-  }
-}
-
-function bindAuthFloat() {
-  const form = document.getElementById("auth-float-form");
-  if (!form || form.dataset.bound === "1") return;
-  form.dataset.bound = "1";
-  form.addEventListener("submit", function (event) {
-    if (form.dataset.loggedIn === "1") return;
-    event.preventDefault();
-    openSystemConfig("cookies");
-  });
-}
-
 function buildDownloadRequestURL(
   id,
   source,
@@ -1901,8 +1843,6 @@ function syncRightToolbar(nextDoc, currentContainer) {
     currentContainer.before(nextToolbar.cloneNode(true));
   }
   initializeRightToolbar();
-  bindAuthFloat();
-  refreshAuthFloat();
 }
 
 const RIGHT_TOOLBAR_STORAGE_KEY = "musicdl:rightToolbar";
@@ -2868,8 +2808,6 @@ document.addEventListener("DOMContentLoaded", function () {
   applyWebSettings(webSettings);
   initializeRightToolbar();
   bindSettingsTabs();
-  bindAuthFloat();
-  refreshAuthFloat();
   fetchWebSettings().finally(() => maybeAutoCheckUpdate());
   bindPageNavigationEvents();
   initializePageContent(document);
@@ -3869,9 +3807,6 @@ function startQRLogin(source) {
   })
     .then(async (response) => {
       const data = await response.json().catch(() => null);
-      if (handleConfigAuthResponse(response, data)) {
-        return null;
-      }
       if (!response.ok || !data) {
         throw new Error((data && data.error) || "二维码创建失败");
       }
@@ -3956,9 +3891,6 @@ function fetchQRLoginCheck(source, key) {
     `${API_ROOT}/qr_login/${encodeURIComponent(source)}?key=${encodeURIComponent(key)}`,
   ).then(async (response) => {
     const data = await response.json().catch(() => null);
-    if (handleConfigAuthResponse(response, data)) {
-      return null;
-    }
     if (!response.ok || !data) {
       throw new Error((data && data.error) || "登录状态检查失败");
     }
@@ -4926,10 +4858,6 @@ async function openSystemConfig(initialTab = "general") {
     const cookies = await cookiesResponse.json().catch(() => null);
     const settings = await settingsResponse.json().catch(() => null);
     if (requestSequence !== systemConfigLoadSequence) return;
-    if (handleConfigAuthResponse(cookiesResponse, cookies)) {
-      closeSystemConfig();
-      return;
-    }
     if (!cookiesResponse.ok || !settingsResponse.ok) {
       throw new Error("加载系统配置失败");
     }
@@ -4937,7 +4865,6 @@ async function openSystemConfig(initialTab = "general") {
     beginAppearancePreview(webSettings);
     syncSavedCookieBaselines(cookies || {});
     bindSettingsTabs();
-    setAuthFloatLoggedIn(true);
   } catch (error) {
     if (
       requestSequence !== systemConfigLoadSequence ||
@@ -5052,9 +4979,6 @@ async function saveCookies() {
         body: JSON.stringify(data),
       });
       const cookiesPayload = await cookiesResponse.json().catch(() => null);
-      if (handleConfigAuthResponse(cookiesResponse, cookiesPayload)) {
-        return [cookiesResponse, null];
-      }
       if (!cookiesResponse.ok) {
         throw new Error(cookiesPayload?.error || "保存 Cookie 失败，请稍后重试");
       }
@@ -5089,11 +5013,6 @@ async function saveCookies() {
     })();
     const cookiesPayload = await cookiesResponse.json().catch(() => null);
     const savedSettings = await settingsResponse.json().catch(() => null);
-    if (
-      handleConfigAuthResponse(cookiesResponse, cookiesPayload) ||
-      handleConfigAuthResponse(settingsResponse, savedSettings)
-    )
-      return;
     if (!cookiesResponse.ok || !settingsResponse.ok) {
       throw new Error(
         savedSettings?.error || cookiesPayload?.error || "保存失败，请稍后重试",
@@ -5110,7 +5029,6 @@ async function saveCookies() {
     if (filtersChanged && document.querySelector(".container")) {
       await refreshCurrentPageContent({ scroll: false });
     }
-    setAuthFloatLoggedIn(true);
     syncSavedCookieBaselines(data);
     const upgradedSourceLabels = changedCookieSources
       .filter(

@@ -131,7 +131,7 @@ func TestTopListSongsRouteRejectsUnsupportedSource(t *testing.T) {
 	router := gin.New()
 	router.SetHTMLTemplate(newTestTemplate(t))
 	group := router.Group(RoutePrefix)
-	RegisterMusicRoutes(group, group)
+	RegisterMusicRoutes(group)
 
 	req := httptest.NewRequest(http.MethodGet, RoutePrefix+"/toplist_songs?source=unknown&toplist_id=123", nil)
 	rec := httptest.NewRecorder()

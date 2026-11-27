@@ -651,7 +651,7 @@ func inspectResolutionFailure(err error) gin.H {
 	return inspectFailurePayload(true, "resolution_failed", 1500*time.Millisecond)
 }
 
-func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
+func RegisterMusicRoutes(api *gin.RouterGroup) {
 
 	renderHome := func(c *gin.Context) {
 		renderIndex(c, nil, nil, "", nil, "", "song", "", "", "", false, "", nil)
@@ -1486,9 +1486,9 @@ func RegisterMusicRoutes(api, configAPI *gin.RouterGroup) {
 		})
 	})
 
-	configAPI.POST("/api/downloads/records/:id/reveal", revealDownloadRecordFile)
+	api.POST("/api/downloads/records/:id/reveal", revealDownloadRecordFile)
 
-	configAPI.DELETE("/api/downloads/records", func(c *gin.Context) {
+	api.DELETE("/api/downloads/records", func(c *gin.Context) {
 		if err := core.ClearDownloadRecords(); err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
