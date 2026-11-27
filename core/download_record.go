@@ -89,15 +89,6 @@ func SaveDownloadRecordWithRelPath(name, artist, source, status, errStr, relPath
 	})
 }
 
-// SaveDownloadDedupEntry records a song as already available locally without
-// adding an item to the user-visible download history.
-func SaveDownloadDedupEntry(name, artist, relPath string) error {
-	if err := initDownloadRecordTable(); err != nil {
-		return err
-	}
-	return saveDownloadDedupEntry(configDB, name, artist, relPath)
-}
-
 func saveDownloadDedupEntry(db *gorm.DB, name, artist, relPath string) error {
 	name = cleanDownloadRecordText(name)
 	artist = cleanDownloadRecordText(artist)
@@ -310,17 +301,6 @@ func IsSongStillDownloaded(song *model.Song, index DownloadDedupIndex, outDir st
 	delete(index, key)
 	return false
 }
-
-// ForgetDownloadedSong 清理去重索引中与这首歌相关的记录（按歌名+歌手，或按文件
-// 相对路径）。删除本地文件后调用，这样再下载时不会因为记录残留而被跳过。
-func ForgetDownloadedSong(name, artist, relPath string) error {
-	if err := initDownloadRecordTable(); err != nil {
-		return err
-	}
-	keys := []string{songKeyFromParts(name, artist)}
-	return forgetDownloadedSongWhere(keys, cleanDownloadRelPath(relPath))
-}
-
 func forgetDownloadedSongKeys(keys ...string) error {
 	if err := initDownloadRecordTable(); err != nil {
 		return err
@@ -390,49 +370,6 @@ func LoadDownloadDedupSet() (DownloadDedupIndex, error) {
 		}
 	}
 	return index, nil
-}
-
-// PruneDownloadDedup 用一次全量扫盘结果对账去重索引：keep 里没有的记录说明文件
-// 已经不在下载目录里，整条回收；keep 里有记录的顺手把文件路径回填/更新。
-// 返回被回收的记录条数。
-//
-// 调用方必须先确认下载目录真实存在，否则目录未挂载时会把整张索引清空。
-func PruneDownloadDedup(outDir string, keep map[string]string) (int, error) {
-	if err := initDownloadRecordTable(); err != nil {
-		return 0, err
-	}
-
-	var entries []DownloadDedupEntry
-	if err := configDB.Find(&entries).Error; err != nil {
-		return 0, err
-	}
-
-	removed := 0
-	for _, entry := range entries {
-		relPath, exists := keep[entry.SongKey]
-		if !exists {
-			// 扫描和下载可能并发：新记录未必在这轮扫描快照里。删除前再看
-			// 一次磁盘，只要文件明确存在，或状态无法判断，就保留记录。
-			fileExists, fileKnown := inspectDownloadFile(outDir, entry.RelPath)
-			if fileExists || !fileKnown {
-				continue
-			}
-			if err := configDB.Where("song_key = ?", entry.SongKey).Delete(&DownloadDedupEntry{}).Error; err != nil {
-				return removed, err
-			}
-			removed++
-			continue
-		}
-		if relPath != "" && cleanDownloadRelPath(entry.RelPath) != cleanDownloadRelPath(relPath) {
-			// 文件被改名或换目录后，把路径同步过来，下次校验才不会误判。
-			if err := configDB.Model(&DownloadDedupEntry{}).
-				Where("song_key = ?", entry.SongKey).
-				Update("rel_path", cleanDownloadRelPath(relPath)).Error; err != nil {
-				return removed, err
-			}
-		}
-	}
-	return removed, nil
 }
 
 func CountSkippable(queue []model.Song, index DownloadDedupIndex, outDir string) int {

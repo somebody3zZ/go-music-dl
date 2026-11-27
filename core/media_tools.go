@@ -8,17 +8,10 @@ import (
 	"strings"
 )
 
-const (
-	ffmpegEnvName  = "MUSIC_DL_FFMPEG"
-	ffprobeEnvName = "MUSIC_DL_FFPROBE"
-)
+const ffmpegEnvName = "MUSIC_DL_FFMPEG"
 
 func ResolveFFmpegPath() (string, error) {
 	return resolveMediaToolPath(ffmpegEnvName, "ffmpeg")
-}
-
-func ResolveFFprobePath() (string, error) {
-	return resolveMediaToolPath(ffprobeEnvName, "ffprobe")
 }
 
 func resolveMediaToolPath(envName, toolName string) (string, error) {

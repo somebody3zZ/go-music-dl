@@ -129,8 +129,11 @@ func TestDownloadRecordResolvesLegacyRelPathFromDedupIndex(t *testing.T) {
 	if err := SaveDownloadRecord("Legacy Song", "Artist", "qq", DownloadStatusSuccess, ""); err != nil {
 		t.Fatalf("SaveDownloadRecord: %v", err)
 	}
-	if err := SaveDownloadDedupEntry("Legacy Song", "Artist", "Artist/Legacy Song.flac"); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry: %v", err)
+	if err := initDownloadRecordTable(); err != nil {
+		t.Fatalf("initDownloadRecordTable: %v", err)
+	}
+	if err := saveDownloadDedupEntry(configDB, "Legacy Song", "Artist", "Artist/Legacy Song.flac"); err != nil {
+		t.Fatalf("saveDownloadDedupEntry: %v", err)
 	}
 	records, err := GetDownloadRecords()
 	if err != nil || len(records) != 1 {
@@ -154,8 +157,11 @@ func TestDeletedDownloadFileStopsBeingSkipped(t *testing.T) {
 	const relPath = "Artist - Song.flac"
 	filePath := writeDownloadDedupFile(t, downloadDir, relPath)
 
-	if err := SaveDownloadDedupEntry("Song", "Artist", relPath); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry: %v", err)
+	if err := initDownloadRecordTable(); err != nil {
+		t.Fatalf("initDownloadRecordTable: %v", err)
+	}
+	if err := saveDownloadDedupEntry(configDB, "Song", "Artist", relPath); err != nil {
+		t.Fatalf("saveDownloadDedupEntry: %v", err)
 	}
 
 	song := &model.Song{Name: "Song", Artist: "Artist"}
@@ -195,8 +201,11 @@ func TestDeletedDownloadFileStopsBeingSkipped(t *testing.T) {
 func TestLegacyDedupEntryWithoutRelPathStaysDownloaded(t *testing.T) {
 	newDownloadDedupTestDB(t)
 
-	if err := SaveDownloadDedupEntry("Song", "Artist", ""); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry: %v", err)
+	if err := initDownloadRecordTable(); err != nil {
+		t.Fatalf("initDownloadRecordTable: %v", err)
+	}
+	if err := saveDownloadDedupEntry(configDB, "Song", "Artist", ""); err != nil {
+		t.Fatalf("saveDownloadDedupEntry: %v", err)
 	}
 
 	song := &model.Song{Name: "Song", Artist: "Artist"}
@@ -220,109 +229,5 @@ func TestDownloadLookupFindsLegacyTraditionalChineseKey(t *testing.T) {
 	}
 	if got := SongFileRelPath(song, index); got != "久石讓 - Summer 久石讓.flac" {
 		t.Fatalf("SongFileRelPath = %q", got)
-	}
-}
-
-func TestForgetDownloadedSongClearsDedupEntry(t *testing.T) {
-	newDownloadDedupTestDB(t)
-	song := &model.Song{Name: "Song", Artist: "Artist"}
-
-	if err := SaveDownloadDedupEntry("Song", "Artist", "Artist - Song.flac"); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry: %v", err)
-	}
-	if err := ForgetDownloadedSong("Song", "Artist", "Artist - Song.flac"); err != nil {
-		t.Fatalf("ForgetDownloadedSong: %v", err)
-	}
-
-	index, err := LoadDownloadDedupSet()
-	if err != nil {
-		t.Fatalf("LoadDownloadDedupSet: %v", err)
-	}
-	if IsSongDownloaded(song, index) {
-		t.Fatal("清除后不应再命中去重记录")
-	}
-
-	// 歌名/歌手对不上时，靠文件路径也要能清掉。
-	if err := SaveDownloadDedupEntry("Song", "Artist", "Artist - Song.flac"); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry: %v", err)
-	}
-	if err := ForgetDownloadedSong("Other", "Someone", "Artist - Song.flac"); err != nil {
-		t.Fatalf("ForgetDownloadedSong by rel path: %v", err)
-	}
-	index, err = LoadDownloadDedupSet()
-	if err != nil {
-		t.Fatalf("LoadDownloadDedupSet after relpath forget: %v", err)
-	}
-	if IsSongDownloaded(song, index) {
-		t.Fatal("按文件路径也应该能回收去重记录")
-	}
-}
-
-func TestPruneDownloadDedupDropsMissingFilesAndBackfillsPath(t *testing.T) {
-	newDownloadDedupTestDB(t)
-
-	if err := SaveDownloadDedupEntry("Keep", "Artist", "Artist - Keep.flac"); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry(Keep): %v", err)
-	}
-	if err := SaveDownloadDedupEntry("Drop", "Artist", "Artist - Drop.flac"); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry(Drop): %v", err)
-	}
-	// 旧记录：只有歌名+歌手，没有文件路径。
-	if err := SaveDownloadDedupEntry("Legacy", "Artist", ""); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry(Legacy): %v", err)
-	}
-
-	keep := map[string]string{
-		SongKey(&model.Song{Name: "Keep", Artist: "Artist"}):   "Artist - Keep.flac",
-		SongKey(&model.Song{Name: "Legacy", Artist: "Artist"}): "Artist - Legacy.flac",
-	}
-	removed, err := PruneDownloadDedup(t.TempDir(), keep)
-	if err != nil {
-		t.Fatalf("PruneDownloadDedup: %v", err)
-	}
-	if removed != 1 {
-		t.Fatalf("removed = %d, want 1 (只有 Drop 的文件不在本地)", removed)
-	}
-
-	index, err := LoadDownloadDedupSet()
-	if err != nil {
-		t.Fatalf("LoadDownloadDedupSet: %v", err)
-	}
-	if IsSongDownloaded(&model.Song{Name: "Drop", Artist: "Artist"}, index) {
-		t.Fatal("文件已不在下载目录，记录应当被回收")
-	}
-	if !IsSongDownloaded(&model.Song{Name: "Keep", Artist: "Artist"}, index) {
-		t.Fatal("文件还在本地，记录必须保留")
-	}
-	if got := SongFileRelPath(&model.Song{Name: "Legacy", Artist: "Artist"}, index); got != "Artist - Legacy.flac" {
-		t.Fatalf("旧记录的文件路径应被回填，got %q", got)
-	}
-}
-
-func TestPruneDownloadDedupKeepsRecordCreatedAfterScan(t *testing.T) {
-	newDownloadDedupTestDB(t)
-	downloadDir := t.TempDir()
-
-	const relPath = "Artist - New.flac"
-	writeDownloadDedupFile(t, downloadDir, relPath)
-	if err := SaveDownloadDedupEntry("New", "Artist", relPath); err != nil {
-		t.Fatalf("SaveDownloadDedupEntry: %v", err)
-	}
-
-	// 模拟扫描快照生成后才完成下载，因此 keep 中还没有这首新歌。
-	removed, err := PruneDownloadDedup(downloadDir, nil)
-	if err != nil {
-		t.Fatalf("PruneDownloadDedup: %v", err)
-	}
-	if removed != 0 {
-		t.Fatalf("removed = %d, want 0", removed)
-	}
-
-	index, err := LoadDownloadDedupSet()
-	if err != nil {
-		t.Fatalf("LoadDownloadDedupSet: %v", err)
-	}
-	if !IsSongDownloaded(&model.Song{Name: "New", Artist: "Artist"}, index) {
-		t.Fatal("磁盘上仍存在的并发下载记录不能被旧扫描快照回收")
 	}
 }

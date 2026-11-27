@@ -24,10 +24,10 @@ func TestResolveMediaToolPathUsesAbsoluteEnvPath(t *testing.T) {
 }
 
 func TestResolveMediaToolPathRejectsMissingAbsoluteEnvPath(t *testing.T) {
-	missing := filepath.Join(t.TempDir(), "ffprobe")
+	missing := filepath.Join(t.TempDir(), "ffmpeg")
 
-	t.Setenv(ffprobeEnvName, missing)
-	if _, err := ResolveFFprobePath(); err == nil {
-		t.Fatal("ResolveFFprobePath should fail for a missing configured path")
+	t.Setenv(ffmpegEnvName, missing)
+	if _, err := ResolveFFmpegPath(); err == nil {
+		t.Fatal("ResolveFFmpegPath should fail for a missing configured path")
 	}
 }
