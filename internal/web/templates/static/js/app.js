@@ -18,9 +18,6 @@ const DOWNLOAD_DIR_PRESET_VALUES = [
   "downloads",
   "D:/Music/Downloads",
   "/home/appuser/data",
-  "/sdcard/Music",
-  "/storage/emulated/0/Music",
-  "/sdcard/Download",
 ];
 const DOWNLOAD_DIR_PRESETS = new Set(DOWNLOAD_DIR_PRESET_VALUES);
 const DEFAULT_UPDATE_REPO_URL = "https://github.com/guohuiyuan/go-music-dl";

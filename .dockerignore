@@ -9,10 +9,7 @@ Dockerfile
 # Build artifacts
 music-dl
 music-dl.exe
-*.apk
 *.exe
-*.idsig
-gogio-local.exe
 tmp-music-dl*
 
 # Downloads
@@ -24,7 +21,6 @@ screenshots/
 # Sensitive files
 cookies.json
 .env
-*.keystore
 
 # Documentation
 README.md

@@ -16,16 +16,11 @@ winres/winres.json
 winres/desktop_go.winres.json
 *.exe
 *.log
-*.apk
-*.idsig
 extra-release-assets/
 # Bundled ffmpeg for the portable build: staged by build-portable.cmd, never committed.
 internal/portable/assets/ffmpeg.exe
 __debug_bin*
-*.keystore
-*.keystore.base64
 .env
-.tmp-gogio-internal/
 build_log.txt
 .reasonix/
 test_import.txt

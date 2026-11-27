@@ -80,7 +80,7 @@ func TestOpenDownloadFileCommandSelectsTheFile(t *testing.T) {
 		})
 	}
 
-	for _, goos := range []string{"android", "ios", "plan9"} {
+	for _, goos := range []string{"plan9"} {
 		if _, err := openDownloadFileCommand(goos, path); err == nil {
 			t.Fatalf("openDownloadFileCommand(%q) unexpectedly succeeded", goos)
 		}

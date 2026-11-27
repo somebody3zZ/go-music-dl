@@ -121,8 +121,6 @@ func openDownloadLocationCommand(goos, path string, selectFile bool) (*exec.Cmd,
 			), nil
 		}
 		return exec.Command("xdg-open", path), nil
-	case "android", "ios":
-		return nil, fmt.Errorf("opening the host download directory is not supported on %s", goos)
 	default:
 		return nil, fmt.Errorf("opening the download directory is not supported on %s", goos)
 	}

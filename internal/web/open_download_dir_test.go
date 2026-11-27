@@ -260,7 +260,7 @@ func TestOpenDownloadDirectoryCommand(t *testing.T) {
 		})
 	}
 
-	for _, goos := range []string{"android", "ios", "plan9"} {
+	for _, goos := range []string{"plan9"} {
 		if _, err := openDownloadDirectoryCommand(goos, "/music/downloads"); err == nil {
 			t.Fatalf("openDownloadDirectoryCommand(%q) unexpectedly succeeded", goos)
 		}

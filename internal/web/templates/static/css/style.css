@@ -155,7 +155,7 @@ input[type="password"]:focus { border-color: var(--primary-color); background: #
     margin: 0 0 10px;
 }
 
-/* Android TV / remote-control layout. JS adds body.tv-ui after TV detection. */
+/* TV / remote-control layout. JS adds body.tv-ui after TV detection. */
 html.tv-ui {
     scroll-padding: 48px 72px 190px;
 }

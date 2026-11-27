@@ -14,10 +14,11 @@ Go Music DL 是一个多平台音乐**搜索与下载**工具，支持 **Web**�
 
 - **音乐源**：仅**网易云音乐**和 **QQ 音乐**（含 QQ 微信登录变体）。酷狗、酷我、咪咕、千千、汽水、5sing、Jamendo、JOOX、Bilibili、Apple Music、Spotify 等源已连同 `music-lib` 中的实现一并删除。
 - **已移除**：Web / TUI 播放器与试听、本地音乐库、AI 遥控播放器接口、视频生成与视频导出。
+- **仅保留 Windows**：移动端构建目标、打包脚本、CI 工作流与相关依赖已整体删除，仓库只维护 Windows 桌面端。
 - **无账号体系**：没有管理员账号、登录页、setup token，打开即用。服务只监听 `127.0.0.1`，仅建议本机使用；远程访问请走 SSH 隧道或在反向代理上做鉴权。
 - **元数据嵌入**：mp3 由纯 Go 写入 ID3 标签（不需要外部工具）；flac / m4a / wma 需要 ffmpeg（通过 `MUSIC_DL_FFMPEG` 或 PATH 提供）。
 
-下面「下载安装」「桌面端 / 移动端」「Docker」「Android / iOS 构建」等章节属于**上游内容，本 fork 未使用也未验证**，仅作参考。
+下面「下载安装」「桌面端」「Docker」等章节属于**上游内容，本 fork 未使用也未验证**，仅作参考。
 
 ## 单文件便携版（本 fork 新增）
 
@@ -44,19 +45,13 @@ build-portable.cmd
 | macOS Apple Silicon | [DMG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-arm64.dmg) | [PKG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-arm64.pkg) · [Go 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-go_darwin_arm64.tar.gz) · [CLI](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/go-music-dl_darwin_arm64.tar.gz) |
 | macOS Intel | [DMG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-amd64.dmg) | [PKG 安装包](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-macos-amd64.pkg) · [Go 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-go_darwin_amd64.tar.gz) · [CLI](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/go-music-dl_darwin_amd64.tar.gz) |
 | Linux x64 | [AppImage](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-linux-amd64.AppImage) | [DEB](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-linux-amd64.deb) · [RPM](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-rust-linux-amd64.rpm) · [Go 桌面版](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-desktop-go_linux_amd64.tar.gz) · [CLI](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/go-music-dl_linux_amd64.tar.gz) |
-| Android ARM64 | [推荐 APK](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl_arm64-v8a.apk) | [全 ABI 兼容 APK](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl.apk) · [x86_64 模拟器 APK](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl_x86_64.apk) |
-| iOS | [未签名 IPA](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-ios-unsigned.ipa) | [SHA-256 校验文件](https://github.com/guohuiyuan/go-music-dl/releases/latest/download/music-dl-ios-unsigned.ipa.sha256) |
-
-Android 用户优先选择 `arm64-v8a` APK，只有分片 APK 无法安装时再使用全 ABI 兼容包。
-iOS 的 `unsigned IPA` 不能直接安装，需要使用 SideStore、AltStore 或自己的开发者证书重签。
 
 ## 🚀 快速开始
 
-### 桌面端 / 移动端
+### 桌面端（Windows）
 
-- Windows / Linux / macOS：从 Releases 下载 `music-dl-desktop-rust` 或 `music-dl-desktop-go` 对应平台包，解压后直接运行。
-- Android：优先下载 `music-dl_arm64-v8a.apk`。
-- iOS：使用 `music-dl-ios-unsigned.ipa` 自行签名。
+- Windows：从 Releases 下载 `music-dl-desktop-rust` 或 `music-dl-desktop-go` 对应平台包，解压后直接运行。
+- 单文件便携版：在仓库根目录执行 `build-portable.cmd`，产物为 `dist\music-dl.exe`。
 
 ### Web / TUI
 
@@ -146,7 +141,7 @@ QQ 下载需要有效 Cookie。
 * 可选择在音频文件同目录生成同名标准 LRC，不改动已有歌词文件；也可单独点击歌词按钮保存。
 * 下载时同步到 WebDAV，可填写地址、账号、密码和远端目录。若同步失败，下载管理中的任务会显示“下载完成，有警告”，并展示 WebDAV 错误原因；本地音频仍可通过“打开文件目录”访问。
 
-FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）。Docker 镜像已内置；CLI、桌面、Android 和 iOS 包如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
+FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）。Docker 镜像已内置；CLI 和桌面版如需这些能力，请自行安装。可用 `ffmpeg -version` 检查。
 
 ## 新增改动（简要）
 
@@ -155,7 +150,7 @@ FFmpeg 与 `ffprobe` 用于下载时写入元数据（内嵌封面和歌词）�
 * **登录**：支持 Cookie 与扫码登录（网易云、QQ 音乐）。
 * **下载与同步**：支持封面 / 歌词下载、内嵌元数据、WebDAV、下载队列和自动换源。
 * **AI 通道**：提供 AI 能力索引，Agent 可直接复用搜索、解析和下载接口。
-* **桌面与移动端**：增加应用设置、圆角图标。
+* **桌面端**：增加应用设置、圆角图标。
 
 ## CLI/TUI 常用命令
 
@@ -194,128 +189,6 @@ TUI 常用按键：
 ## GitHub Actions 自动构建
 
 本项目已配置 GitHub Actions 工作流。当推送代码并打上版本标签（如 `v1.0.0`）时，会自动触发 `.github/workflows/docker.yml`，构建跨平台镜像（支持 amd64 和 arm64）并推送到 DockerHub。
-
-### Android APK 构建
-
-项目支持通过 Gio 打包 Android APK，输出文件为仓库根目录下的三个 APK：
-
-* `music-dl_arm64-v8a.apk`（推荐，大多数 Android 设备）
-* `music-dl_x86_64.apk`（x86_64 设备/模拟器）
-* `music-dl.apk`（无分片兼容包，极个别设备无法使用分片包时再下载）
-
-安装 Android APK 后，建议在 Web 右上角“设置”中把“本地下载目录”改为 `/sdcard/Music`，这样下载文件会直接进入系统音乐目录。
-
-#### 1. 本地构建 APK（Windows）
-
-前置条件：
-
-* Go 已安装并可用（建议 1.25+）
-* JDK（推荐 17）
-* Android SDK 已安装，默认路径 `C:\Android`
-* 可用的 NDK（脚本会自动尝试安装 `27.0.12077973`）
-
-执行命令：
-
-```bat
-cd go-music-dl
-package_app.bat
-```
-
-脚本会自动：
-
-* 读取当前 Java 环境（`JAVA_HOME` / `java`）
-* 检测/安装 Android NDK
-* 安装 `gogio`
-* 构建 `music-dl_arm64-v8a.apk`、`music-dl_x86_64.apk`、`music-dl.apk`
-
-若检测到 adb，会打印安装命令，例如：
-
-```bat
-adb install -r music-dl.apk
-```
-
-#### 2. Release 流程自动构建 APK
-
-`.github/workflows/release.yml` 中新增了 `build-android-apk` 任务。发布时会在 `windows-latest` 环境中：
-
-* 安装 Go、JDK 17、Android SDK
-* 安装 `platform-tools`、`platforms;android-33`、`build-tools;34.0.0`、`ndk;27.0.12077973`
-* 执行 `package_app.bat`
-* 校验 `music-dl_arm64-v8a.apk`、`music-dl_x86_64.apk`、`music-dl.apk` 均已生成
-* 上传 `music-dl_arm64-v8a.apk`、`music-dl_x86_64.apk`、`music-dl.apk` 到 Actions Artifacts 和 GitHub Release
-
-发布后可在 [Releases](https://github.com/guohuiyuan/go-music-dl/releases) 下载三个 APK，推荐优先使用 `music-dl_arm64-v8a.apk`；极个别设备若无法安装/运行，再下载 `music-dl.apk`（无分片兼容包）。
-
-#### 3. Java 17 与 Build-Tools 版本说明（重点）
-
-高版本（`34.0.0` 及以上）的 Android Build-Tools 已修复旧版 `d8.bat` 脚本兼容性问题，可正常配合 Java 17 使用。
-
-如果本地仍有 `33.0.0`，建议升级并清理旧版本：
-
-```cmd
-"C:\Android\cmdline-tools\latest\bin\sdkmanager.bat" "build-tools;34.0.0"
-```
-
-如果你使用 Android Studio，也可以在 SDK Manager -> SDK Tools 中勾选 Show Package Details，然后安装 `34.0.0` 及以上版本。
-
-非常关键：请到 `C:\Android\build-tools\` 目录下，删除或重命名 `33.0.0` 旧目录，避免 `gogio` 优先命中旧版 `d8`。
-
-完成后再次执行：
-
-```bat
-cd go-music-dl
-package_app.bat
-```
-
-### iOS App 构建
-
-项目已提供 iOS 打包脚本：`package_ios.sh`。
-
-#### 1. 构建环境
-
-* macOS（需安装 Xcode Command Line Tools）
-* Go 已安装并可用
-* 可用的 iOS provisioning profile 与对应签名证书
-
-#### 2. 执行构建
-
-```bash
-cd go-music-dl
-chmod +x package_ios.sh
-export IOS_APP_ID=com.guohuiyuan.musicdl
-export IOS_PROVISION_PROFILE=/path/to/profile.mobileprovision
-./package_ios.sh
-
-# 只生成给用户自行签名的包
-IOS_UNSIGNED_ONLY=1 ./package_ios.sh
-```
-
-脚本会自动：
-
-* 安装 `gogio`
-* 使用 provisioning profile 打包为真机 IPA（输出 `music-dl-ios.ipa`）
-* 或使用 `IOS_UNSIGNED_ONLY=1` 生成真机架构的待签名包（输出 `music-dl-ios-unsigned.ipa`）
-
-#### 3. 产物说明
-
-* `music-dl-ios.ipa`：已签名真机安装包，需要 `IOS_PROVISION_PROFILE` 指向匹配 `IOS_APP_ID` 的 `.mobileprovision`
-* `music-dl-ios-unsigned.ipa`：真机架构待签名包，仅用于用户自行重签，不能直接安装
-
-发布后可在 [Releases](https://github.com/guohuiyuan/go-music-dl/releases) 下载 `music-dl-ios-unsigned.ipa`；配置签名 secrets 后也会上传 `music-dl-ios.ipa`。
-
-> 注意：`music-dl-ios-unsigned.ipa` 不是可直接安装包，需要用户用自己的证书和 provisioning profile 重签。如果需要 GitHub Actions 自动发布已签名 iOS 包，需要配置 `IOS_PROVISION_PROFILE_BASE64`、`IOS_CERTIFICATE_P12_BASE64` 和 `IOS_CERTIFICATE_PASSWORD`。
-
-#### 4. iOS 白屏或启动后终止排查
-
-发布页同时提供对应 IPA 的 `.sha256` 文件，先确认下载和重签的不是损坏包。图标和 Sakana 组件均已内置到 IPA，不再依赖 jsDelivr；iOS 包还启用了本地网络和 WebView HTTP 兼容配置。如果启动页连续 5 次仍未收到 WebView 桥接确认，会显示包含目标地址、运行环境和最后状态的诊断页，不再无限重载。
-
-LiveContainer 提示 “App returned from its main function with code 0” 时，请按以下顺序排除：
-
-1. 用 SideStore、AltStore 或其他签名工具把**同一个已重签 IPA**直接安装并启动。
-2. 如果直接侧载提示 “This app is in an invalid format”，优先检查 IPA 是否完整、重签证书和 provisioning profile 是否匹配，而不是排查页面代码。
-3. 如果直接侧载正常、只有 LiveContainer 终止，请附上 LiveContainer 版本、iOS 版本，以及“设置 → 隐私与安全 → 分析与改进 → 分析数据”中对应应用的崩溃报告。
-
-LiveContainer 的官方排查说明见 [App crashes](https://livecontainer.github.io/docs/faq/app-crashes)。仅凭“启动即终止”且没有崩溃报告，无法判断是重签包还是容器兼容问题。
 
 **如果你 Fork 了本仓库并希望使用自己的构建流：**
 
@@ -478,13 +351,12 @@ go-music-dl/
 │  ── 以下为上游遗留，本 fork 未构建/未验证 ──
 ├── desktop/               # 桌面应用 (Rust + Tao/Wry)
 ├── desktop_go/            # 桌面应用 (Go + webview2)
-├── desktop_app/           # 移动应用 (Go + Gio)
-├── .github/workflows/     # GitHub Actions 工作流（含上游 Android/iOS 打包）
+├── .github/workflows/     # GitHub Actions 工作流
 ├── screenshots/           # 截图资源
 ├── docker-compose.yml     # Docker 生产环境配置
 ├── docker-compose.dev.yml # Docker 开发环境配置
 ├── Dockerfile             # Docker 构建配置
-└── package*.bat           # 上游桌面/移动端打包脚本
+└── package*.bat           # 上游桌面打包脚本
 ```
 
 ## 技术栈

@@ -456,7 +456,7 @@ func currentExecutableName() string {
 func isUpdateArchiveExt(ext string) bool {
 	switch strings.ToLower(ext) {
 	case ".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".7z", ".rar",
-		".dmg", ".pkg", ".msi", ".deb", ".rpm", ".apk":
+		".dmg", ".pkg", ".msi", ".deb", ".rpm":
 		return true
 	default:
 		return false

@@ -123,13 +123,10 @@
                             <option value="downloads">PC 简洁：downloads</option>
                             <option value="D:/Music/Downloads">PC 示例：D:/Music/Downloads</option>
                             <option value="/home/appuser/data">Docker 默认：/home/appuser/data</option>
-                            <option value="/sdcard/Music">Android 默认：/sdcard/Music</option>
-                            <option value="/storage/emulated/0/Music">Android 兼容：/storage/emulated/0/Music</option>
-                            <option value="/sdcard/Download">Android 下载：/sdcard/Download</option>
                             <option value="__custom__">自定义目录...</option>
                         </select>
                         <div style="display:flex;gap:6px;align-items:center;">
-                            <input type="text" id="setting-download-dir" aria-describedby="setting-download-dir-hint" placeholder="例如: data/downloads、D:/Music/Downloads 或 /sdcard/Music" style="flex:1;">
+                            <input type="text" id="setting-download-dir" aria-describedby="setting-download-dir-hint" placeholder="例如: data/downloads 或 D:/Music/Downloads" style="flex:1;">
                             <button type="button" class="btn-pill" onclick="pickDownloadFolder()" title="选择文件夹" style="white-space:nowrap;font-size:12px;padding:4px 10px;">
                                 <i class="fa-solid fa-folder-open"></i>
                             </button>

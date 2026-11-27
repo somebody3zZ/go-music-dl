@@ -449,8 +449,6 @@ func TestSettingsModalIncludesDownloadDirPresets(t *testing.T) {
 		`{ext}`,
 		`PC 默认：data/downloads`,
 		`PC 示例：D:/Music/Downloads`,
-		`Android 默认：/sdcard/Music`,
-		`Android 兼容：/storage/emulated/0/Music`,
 		`自定义目录...`,
 	} {
 		if !strings.Contains(html, want) {
