@@ -1400,12 +1400,13 @@ async function requestBrowserDownload(song) {
   };
 }
 
-async function handleDownloadClick(link) {
+async function handleDownloadClick(link, quality = "") {
   if (!link) return false;
   link.style.pointerEvents = "none";
   link.style.opacity = "0.6";
   try {
-    const result = await enqueueDownloadURLs([link.href]);
+    const url = quality ? withQualityParam(link.href, quality) : link.href;
+    const result = await enqueueDownloadURLs([url]);
     showToast("下载队列", result.added ? "已加入等待队列，可在右侧“下载管理”查看。" : "此歌曲已在等待或下载中。", "success", downloadNoticeDuration());
     return true;
   } catch (error) {
@@ -1416,6 +1417,227 @@ async function handleDownloadClick(link) {
     link.style.opacity = "";
   }
 }
+
+const DOWNLOAD_QUALITY_MENU_ID = "download-quality-menu";
+let downloadQualityMenuLink = null;
+let downloadQualityMenuRequestID = 0;
+let qualityRuntimePromise = null;
+
+function withQualityParam(url, quality) {
+  const target = new URL(String(url || ""), window.location.href);
+  target.searchParams.set("quality", String(quality));
+  return target.toString();
+}
+
+function hasQualityRuntime() {
+  return Boolean(
+    Object.keys(audioQualityChoices || {}).length ||
+      Object.keys(audioQualityOptions || {}).length,
+  );
+}
+
+// 首次打开菜单时补一次可用音质探测；结果会缓存，后续打开不再请求。
+function ensureQualityRuntime() {
+  if (hasQualityRuntime()) return Promise.resolve();
+  if (!qualityRuntimePromise) {
+    qualityRuntimePromise = fetch(`${API_ROOT}/settings`, {
+      headers: { Accept: "application/json" },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("读取音质档位失败");
+        return response.json();
+      })
+      .then((payload) => {
+        applyAudioQualityRuntimeOptions(payload);
+      })
+      .catch((error) => {
+        qualityRuntimePromise = null;
+        throw error;
+      });
+  }
+  return qualityRuntimePromise;
+}
+
+function defaultQualityForSource(source) {
+  const defaults = webSettings.audioQualityDefaults || {};
+  const configured = canonicalAudioQuality(defaults[source]);
+  if (configured) return configured;
+  return canonicalAudioQuality(webSettings.defaultAudioQuality) || DEFAULT_AUDIO_QUALITY;
+}
+
+function qualityChoicesForSource(source) {
+  const configured = audioQualityChoices[source];
+  if (Array.isArray(configured) && configured.length) return configured;
+  return DEFAULT_AUDIO_QUALITY_OPTIONS.filter(
+    (option) => option.value === "high" || option.value === "standard",
+  );
+}
+
+function availableQualityValues(source) {
+  const options = audioQualityOptions[source];
+  if (!Array.isArray(options)) return null;
+  return new Set(options.map((option) => option.value));
+}
+
+function qualityOptionMeta(option) {
+  const parts = [];
+  if (option.format) parts.push(String(option.format).toUpperCase());
+  if (option.bitrate > 0) parts.push(`${option.bitrate} kbps`);
+  return parts.join(" · ");
+}
+
+function downloadQualityMenuElement() {
+  let menu = document.getElementById(DOWNLOAD_QUALITY_MENU_ID);
+  if (menu) return menu;
+  menu = document.createElement("div");
+  menu.id = DOWNLOAD_QUALITY_MENU_ID;
+  menu.className = "download-quality-menu";
+  menu.setAttribute("role", "menu");
+  menu.hidden = true;
+  document.body.appendChild(menu);
+  return menu;
+}
+
+function positionDownloadQualityMenu(menu, link) {
+  const anchor = link.getBoundingClientRect();
+  menu.hidden = false;
+  menu.style.left = "0px";
+  menu.style.top = "0px";
+  const box = menu.getBoundingClientRect();
+  const maxLeft = Math.max(8, window.innerWidth - box.width - 8);
+  menu.style.left = `${Math.max(8, Math.min(anchor.right - box.width, maxLeft))}px`;
+  let top = anchor.bottom + 8;
+  if (top + box.height > window.innerHeight - 8) {
+    top = Math.max(8, anchor.top - box.height - 8);
+  }
+  menu.style.top = `${top}px`;
+}
+
+function closeDownloadQualityMenu() {
+  const menu = document.getElementById(DOWNLOAD_QUALITY_MENU_ID);
+  if (menu) menu.hidden = true;
+  downloadQualityMenuLink = null;
+  downloadQualityMenuRequestID += 1;
+}
+
+function renderDownloadQualityMenu(menu, source, { focus = false } = {}) {
+  menu.replaceChildren();
+
+  const heading = document.createElement("div");
+  heading.className = "download-quality-heading";
+  heading.textContent = `${AUDIO_QUALITY_SOURCE_LABELS[source] || source} · 选择下载音质`;
+  menu.appendChild(heading);
+
+  if (!hasQualityRuntime()) {
+    const loading = document.createElement("div");
+    loading.className = "download-quality-empty";
+    loading.textContent = "正在读取可用音质…";
+    menu.appendChild(loading);
+    return;
+  }
+
+  const defaultQuality = defaultQualityForSource(source);
+  const available = availableQualityValues(source);
+  for (const option of qualityChoicesForSource(source)) {
+    const usable = !available || available.has(option.value);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "download-quality-item";
+    button.setAttribute("role", "menuitem");
+    button.disabled = !usable;
+    button.dataset.quality = option.value;
+
+    const name = document.createElement("span");
+    name.className = "download-quality-item-name";
+    name.textContent = option.label || option.value;
+    button.appendChild(name);
+
+    if (option.value === defaultQuality) {
+      const badge = document.createElement("span");
+      badge.className = "download-quality-badge";
+      badge.textContent = "默认";
+      button.appendChild(badge);
+    }
+
+    const meta = document.createElement("span");
+    meta.className = "download-quality-item-meta";
+    meta.textContent = usable ? qualityOptionMeta(option) : "当前账号不可用";
+    button.appendChild(meta);
+
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void chooseDownloadQuality(option.value);
+    });
+    menu.appendChild(button);
+  }
+
+  if (!menu.querySelector(".download-quality-item")) {
+    const empty = document.createElement("div");
+    empty.className = "download-quality-empty";
+    empty.textContent = "没有可用的音质档位";
+    menu.appendChild(empty);
+  }
+
+  if (focus) {
+    const first = menu.querySelector(".download-quality-item:not(:disabled)");
+    first?.focus();
+  }
+}
+
+async function openDownloadQualityMenu(link) {
+  if (!link) return;
+  const card = link.closest(".song-card");
+  const source = String(card?.dataset.source || "").toLowerCase();
+  if (!AUDIO_QUALITY_SOURCES.includes(source)) {
+    await handleDownloadClick(link);
+    return;
+  }
+
+  const menu = downloadQualityMenuElement();
+  const requestID = ++downloadQualityMenuRequestID;
+  downloadQualityMenuLink = link;
+  renderDownloadQualityMenu(menu, source);
+  positionDownloadQualityMenu(menu, link);
+
+  try {
+    await ensureQualityRuntime();
+  } catch (error) {
+    if (requestID !== downloadQualityMenuRequestID) return;
+    closeDownloadQualityMenu();
+    showToast("读取音质失败", error.message || "请稍后重试", "error", downloadNoticeDuration());
+    return;
+  }
+  if (requestID !== downloadQualityMenuRequestID) return;
+  renderDownloadQualityMenu(menu, source, { focus: true });
+  positionDownloadQualityMenu(menu, link);
+}
+
+async function chooseDownloadQuality(quality) {
+  const link = downloadQualityMenuLink;
+  const source = String(link?.closest(".song-card")?.dataset.source || "").toLowerCase();
+  closeDownloadQualityMenu();
+  if (!link) return;
+  // 选默认档位时保持原有行为（含「已下载跳过」）；显式选其它档位则按该音质重新下载。
+  const requested = quality && quality !== defaultQualityForSource(source) ? quality : "";
+  await handleDownloadClick(link, requested);
+}
+
+document.addEventListener("click", (event) => {
+  const menu = document.getElementById(DOWNLOAD_QUALITY_MENU_ID);
+  if (!menu || menu.hidden) return;
+  if (menu.contains(event.target) || event.target.closest(".btn-download")) return;
+  closeDownloadQualityMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  const menu = document.getElementById(DOWNLOAD_QUALITY_MENU_ID);
+  if (!menu || menu.hidden) return;
+  event.stopPropagation();
+  closeDownloadQualityMenu();
+});
+window.addEventListener("resize", closeDownloadQualityMenu);
+document.addEventListener("scroll", closeDownloadQualityMenu, true);
 
 let navigationAbortController = null;
 let pageNavigationEventsBound = false;
@@ -2227,11 +2449,11 @@ function bindPageNavigationEvents() {
   if (pageNavigationEventsBound) return;
   pageNavigationEventsBound = true;
 
-  document.addEventListener("click", async function (event) {
+  document.addEventListener("click", function (event) {
     const link = event.target.closest(".btn-download");
     if (!link) return;
     event.preventDefault();
-    await handleDownloadClick(link);
+    void openDownloadQualityMenu(link);
   });
 
   document.addEventListener("click", async function (event) {
@@ -4310,7 +4532,7 @@ function createDownloadRequestID() {
 async function enqueueDownloadURLs(urls) {
   const songs = urls.map(raw => {
     const params = new URL(raw, window.location.href).searchParams;
-    return Object.fromEntries(["id", "source", "name", "artist", "album", "cover", "extra"].map(key => [key, params.get(key) || ""]).concat([["embed", params.get("embed") === "1"]]));
+    return Object.fromEntries(["id", "source", "name", "artist", "album", "cover", "extra", "quality"].map(key => [key, params.get(key) || ""]).concat([["embed", params.get("embed") === "1"]]));
   });
   const response = await fetch(`${API_ROOT}/api/downloads/queue`, {
     method: "POST",

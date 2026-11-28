@@ -388,9 +388,7 @@ func DownloadWithDedupCheck(song *model.Song, outDir string, withCover, withLyri
 
 func DownloadWithDedupCheckWithTemplate(song *model.Song, outDir string, withCover, withLyrics bool, filenameTemplate string, dedupSet DownloadDedupIndex) (*DownloadedSong, error) {
 	key := SongKey(song)
-	if IsSongStillDownloaded(song, dedupSet, outDir) {
-		_, relPath, _ := lookupSongKey(song, dedupSet)
-		relPath = cleanDownloadRelPath(relPath)
+	if relPath, skip := skippedDownloadRelPath(song, dedupSet, outDir); skip {
 		_ = SaveDownloadRecordWithRelPath(song.Name, song.Artist, song.Source, DownloadStatusSkipped, "", relPath)
 		savedPath := ""
 		if relPath != "" {
@@ -423,6 +421,24 @@ func DownloadWithDedupCheckWithTemplate(song *model.Song, outDir string, withCov
 		dedupSet[key] = relPath
 	}
 	return result, nil
+}
+
+// hasExplicitAudioQuality 判断这次下载是否显式指定了音质。指定音质通常意味着
+// 用户要用更高质量的版本替换已有文件，因此不应再被「已下载跳过」挡掉。
+func hasExplicitAudioQuality(song *model.Song) bool {
+	return song != nil && song.Extra != nil && strings.TrimSpace(song.Extra["quality"]) != ""
+}
+
+// skippedDownloadRelPath 返回命中的去重记录相对路径；skip=false 表示应该真正下载。
+func skippedDownloadRelPath(song *model.Song, dedupSet DownloadDedupIndex, outDir string) (string, bool) {
+	if hasExplicitAudioQuality(song) {
+		return "", false
+	}
+	if !IsSongStillDownloaded(song, dedupSet, outDir) {
+		return "", false
+	}
+	_, relPath, _ := lookupSongKey(song, dedupSet)
+	return cleanDownloadRelPath(relPath), true
 }
 
 // relativeDownloadPath 把落盘后的绝对路径换算成下载目录内的相对路径。

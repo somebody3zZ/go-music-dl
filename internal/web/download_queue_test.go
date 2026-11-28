@@ -108,3 +108,26 @@ func TestDownloadQueueAPIPersistsAppendAndRejectsCrossOrigin(t *testing.T) {
 	}
 
 }
+
+func TestDownloadTaskInputFromQueueSongCarriesQuality(t *testing.T) {
+	settings := core.WebSettings{DownloadDir: "data/downloads", DownloadFilenameTemplate: "{artist} - {name}"}
+
+	explicit := downloadTaskInputFromQueueSong(queueSongRequest{
+		ID: "1", Source: "qq", Name: "Song", Artist: "Artist", Quality: " master ",
+	}, settings)
+	if got := explicit.Song.Extra["quality"]; got != "master" {
+		t.Fatalf("extra quality = %q, want master", got)
+	}
+
+	overridden := downloadTaskInputFromQueueSong(queueSongRequest{
+		ID: "1", Source: "qq", Name: "Song", Artist: "Artist", Extra: `{"quality":"high"}`, Quality: "lossless",
+	}, settings)
+	if got := overridden.Song.Extra["quality"]; got != "lossless" {
+		t.Fatalf("explicit quality should win over extra, got %q", got)
+	}
+
+	plain := downloadTaskInputFromQueueSong(queueSongRequest{ID: "2", Source: "qq", Name: "Song"}, settings)
+	if _, ok := plain.Song.Extra["quality"]; ok {
+		t.Fatal("empty quality should not be written into extra")
+	}
+}

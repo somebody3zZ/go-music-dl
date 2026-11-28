@@ -231,3 +231,22 @@ func TestDownloadLookupFindsLegacyTraditionalChineseKey(t *testing.T) {
 		t.Fatalf("SongFileRelPath = %q", got)
 	}
 }
+
+// 显式选音质多半是要升级旧文件，不能被「已下载跳过」拦下。
+func TestSkippedDownloadRelPathIgnoresExplicitAudioQuality(t *testing.T) {
+	outDir := t.TempDir()
+	relPath := "Artist/Song.flac"
+	writeDownloadDedupFile(t, outDir, relPath)
+
+	song := &model.Song{ID: "1", Name: "Song", Artist: "Artist", Source: "qq"}
+	index := DownloadDedupIndex{SongKey(song): relPath}
+
+	if got, skip := skippedDownloadRelPath(song, index, outDir); !skip || got != relPath {
+		t.Fatalf("skippedDownloadRelPath = (%q, %v), want (%q, true)", got, skip, relPath)
+	}
+
+	upgraded := &model.Song{ID: "1", Name: "Song", Artist: "Artist", Source: "qq", Extra: map[string]string{"quality": "master"}}
+	if relPath, skip := skippedDownloadRelPath(upgraded, index, outDir); skip || relPath != "" {
+		t.Fatalf("explicit quality should bypass dedupe, got (%q, %v)", relPath, skip)
+	}
+}

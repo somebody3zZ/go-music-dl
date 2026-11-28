@@ -11,14 +11,34 @@ import (
 )
 
 type queueSongRequest struct {
-	ID     string `json:"id"`
-	Source string `json:"source"`
-	Name   string `json:"name"`
-	Artist string `json:"artist"`
-	Album  string `json:"album"`
-	Cover  string `json:"cover"`
-	Extra  string `json:"extra"`
-	Embed  bool   `json:"embed"`
+	ID      string `json:"id"`
+	Source  string `json:"source"`
+	Name    string `json:"name"`
+	Artist  string `json:"artist"`
+	Album   string `json:"album"`
+	Cover   string `json:"cover"`
+	Extra   string `json:"extra"`
+	Quality string `json:"quality"`
+	Embed   bool   `json:"embed"`
+}
+
+// downloadTaskInputFromQueueSong 把请求里的歌曲转成队列任务；显式音质写进
+// Extra["quality"]，下载时由音质解析器优先采用。
+func downloadTaskInputFromQueueSong(s queueSongRequest, settings core.WebSettings) core.DownloadTaskInput {
+	return core.DownloadTaskInput{
+		Song: model.Song{
+			ID:     s.ID,
+			Source: s.Source,
+			Name:   s.Name,
+			Artist: s.Artist,
+			Album:  s.Album,
+			Cover:  s.Cover,
+			Extra:  applySongQualityOverride(parseSongExtraQuery(s.Extra), s.Quality),
+		},
+		Directory:        core.DownloadDirOrDefault(settings.DownloadDir),
+		FilenameTemplate: settings.DownloadFilenameTemplate,
+		Embed:            s.Embed,
+	}
 }
 
 func RegisterDownloadQueueRoutes(api *gin.RouterGroup, queue *core.DownloadQueue) {
@@ -57,7 +77,7 @@ func RegisterDownloadQueueRoutes(api *gin.RouterGroup, queue *core.DownloadQueue
 				c.JSON(400, gin.H{"error": "歌曲缺少 ID 或音源，或音源不受支持"})
 				return
 			}
-			inputs = append(inputs, core.DownloadTaskInput{Song: model.Song{ID: s.ID, Source: s.Source, Name: s.Name, Artist: s.Artist, Album: s.Album, Cover: s.Cover, Extra: parseSongExtraQuery(s.Extra)}, Directory: core.DownloadDirOrDefault(settings.DownloadDir), FilenameTemplate: settings.DownloadFilenameTemplate, Embed: s.Embed})
+			inputs = append(inputs, downloadTaskInputFromQueueSong(s, settings))
 		}
 		added, err := queue.Enqueue(req.RequestID, inputs)
 		if err != nil {

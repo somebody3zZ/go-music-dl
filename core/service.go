@@ -136,12 +136,24 @@ type QRLoginCheckFunc func(string) (*model.QRLoginResult, error)
 type UserPlaylistsFunc func(page, limit int) ([]model.Playlist, error)
 
 func GetSearchFunc(source string) SearchFunc {
+	return GetSearchFuncWithLimit(source, 0)
+}
+
+// GetSearchFuncWithLimit 返回按指定条数拉取的搜索函数。limit <= 0 时使用
+// 音源默认条数；音源内部会把条数限制在自己支持的上限内。
+func GetSearchFuncWithLimit(source string, limit int) SearchFunc {
 	c := CM.Get(source)
 	switch source {
 	case "netease":
-		return netease.New(c).Search
+		client := netease.New(c)
+		return func(keyword string) ([]model.Song, error) {
+			return client.SearchWithLimit(keyword, limit)
+		}
 	case "qq":
-		return qq.New(c).Search
+		client := qq.New(c)
+		return func(keyword string) ([]model.Song, error) {
+			return client.SearchWithLimit(keyword, limit)
+		}
 	default:
 		return nil
 	}

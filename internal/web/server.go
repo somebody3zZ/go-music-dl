@@ -43,6 +43,25 @@ type importCollectionMeta struct {
 	HoverText   string
 }
 
+// effectivePageSize 统一分页口径：设置里的 WebPageSize 为默认值，
+// URL 的 page_size 可覆盖，上限 500。
+func effectivePageSize(c *gin.Context) int {
+	settings := core.GetWebSettings()
+	pageSize := settings.WebPageSize
+	if pageSize <= 0 {
+		pageSize = core.DefaultWebPageSize
+	}
+	if raw := strings.TrimSpace(c.Query("page_size")); raw != "" {
+		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+			pageSize = n
+		}
+	}
+	if pageSize > 500 {
+		pageSize = 500
+	}
+	return pageSize
+}
+
 func defaultSourcesForSearchType(searchType string) []string {
 	switch searchType {
 	case "playlist":
@@ -377,19 +396,7 @@ func renderIndex(c *gin.Context, songs []model.Song, playlists []model.Playlist,
 
 	settings := core.GetWebSettings()
 	songs = filterSongsForDisplay(songs, settings)
-	defaultPageSize := settings.WebPageSize
-	if defaultPageSize <= 0 {
-		defaultPageSize = core.DefaultWebPageSize
-	}
-	pageSize := defaultPageSize
-	if raw := strings.TrimSpace(c.Query("page_size")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
-			pageSize = n
-		}
-	}
-	if pageSize > 500 {
-		pageSize = 500
-	}
+	pageSize := effectivePageSize(c)
 
 	page := 1
 	if raw := strings.TrimSpace(c.Query("page")); raw != "" {

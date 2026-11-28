@@ -797,6 +797,8 @@ func RegisterMusicRoutes(api *gin.RouterGroup) {
 		exactArtist := strings.TrimSpace(c.Query("exact_artist"))
 		sources := c.QueryArray("sources")
 		var importCollection *importCollectionMeta
+		// 按当前页大小决定每个源拉多少条，避免固定只取 10 条。
+		fetchLimit := core.SearchFetchLimit(effectivePageSize(c))
 
 		if len(sources) == 0 {
 			sources = defaultSourcesForSearchType(searchType)
@@ -914,7 +916,7 @@ func RegisterMusicRoutes(api *gin.RouterGroup) {
 							mu.Unlock()
 						}
 					} else {
-						fn := core.GetSearchFunc(s)
+						fn := core.GetSearchFuncWithLimit(s, fetchLimit)
 						if fn != nil {
 							res, err := fn(keyword)
 							if err == nil {
