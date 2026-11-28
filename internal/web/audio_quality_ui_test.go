@@ -46,3 +46,36 @@ func TestCookieSaveSelectsHighestQualityAndKeepsSettingsOpen(t *testing.T) {
 		}
 	}
 }
+
+// 探测结果可能低于用户已选档位（例如网易云匿名探测拿不到 320），
+// 默认音质必须「只升不降」，且设置页不能把探测不到的档位禁掉。
+func TestAudioQualityDefaultsOnlyUpgradeAndStaySelectable(t *testing.T) {
+	js := readEmbeddedTemplate(t, "templates/static/js/app.js")
+	for _, want := range []string{
+		`function audioQualityRank(value)`,
+		`if (audioQualityRank(highest) > audioQualityRank(current)) {`,
+		`const current = normalizeAudioQuality(`,
+		`const choiceValues = new Set(choices.map((option) => option.value));`,
+		`const selectedValue = choiceValues.has(requested)`,
+		`choice.classList.toggle("is-unverified", !available);`,
+		`input.disabled = false;`,
+		`当前 Cookie 未探测到`,
+	} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("app.js missing quality-upgrade token %q", want)
+		}
+	}
+	for _, unwanted := range []string{
+		`input.disabled = !available;`,
+		`灰色档位表示当前 Cookie 不可用`,
+	} {
+		if strings.Contains(js, unwanted) {
+			t.Fatalf("app.js still contains old quality-gating token %q", unwanted)
+		}
+	}
+
+	css := readEmbeddedTemplate(t, "templates/static/css/style.css")
+	if !strings.Contains(css, `.audio-quality-choice.is-unverified span {`) {
+		t.Fatal("style.css missing unverified quality choice style")
+	}
+}

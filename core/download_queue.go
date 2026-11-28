@@ -90,7 +90,14 @@ func (q *DownloadQueue) Enqueue(requestID string, inputs []DownloadTaskInput) (a
 			if err != nil {
 				return err
 			}
-			identity, _ := json.Marshal([]string{input.Song.Source, input.Song.ID, input.Directory})
+			// 同一首歌、同一目录、不同音质算不同任务；否则先排 320 再排无损
+			// 会被当成重复任务直接忽略。
+			identity, _ := json.Marshal([]string{
+				input.Song.Source,
+				input.Song.ID,
+				input.Directory,
+				strings.TrimSpace(input.Song.Extra["quality"]),
+			})
 			task := DownloadTask{RequestKey: fmt.Sprintf("%s:%d", requestID, i), TaskKey: fmt.Sprintf("%x", sha256.Sum256(identity)), Payload: string(payload), Name: input.Song.Name, Artist: input.Song.Artist, Source: input.Song.Source, Directory: input.Directory, Status: TaskWaiting}
 			result := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&task)
 			if result.Error != nil {

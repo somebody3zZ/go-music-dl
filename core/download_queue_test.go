@@ -56,6 +56,23 @@ func TestDownloadQueueDurableBatchAndActiveDedup(t *testing.T) {
 		t.Fatalf("invalid batch should roll back: %d %v", n, err)
 	}
 }
+
+func TestDownloadQueueKeepsDifferentQualitiesSeparate(t *testing.T) {
+	q := testDownloadQueue(t)
+	master := DownloadTaskInput{Song: model.Song{ID: "1", Source: "qq", Name: "Song", Artist: "Artist", Extra: map[string]string{"quality": "master"}}, Directory: "/downloads"}
+	high := DownloadTaskInput{Song: model.Song{ID: "1", Source: "qq", Name: "Song", Artist: "Artist", Extra: map[string]string{"quality": "high"}}, Directory: "/downloads"}
+
+	if n, err := q.Enqueue("quality-master", []DownloadTaskInput{master}); err != nil || n != 1 {
+		t.Fatalf("enqueue master: %d %v", n, err)
+	}
+	if n, err := q.Enqueue("quality-high", []DownloadTaskInput{high}); err != nil || n != 1 {
+		t.Fatalf("different quality should be a separate task: %d %v", n, err)
+	}
+	if n, err := q.Enqueue("quality-master-dup", []DownloadTaskInput{master}); err != nil || n != 0 {
+		t.Fatalf("same quality should still dedupe: %d %v", n, err)
+	}
+}
+
 func TestDownloadQueueRecoveryContinuesAndKeepsTerminalStates(t *testing.T) {
 	q := testDownloadQueue(t)
 	if _, err := q.Enqueue("restore", queueInputs(4)); err != nil {

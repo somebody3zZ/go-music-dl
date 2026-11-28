@@ -482,13 +482,15 @@ function populateAudioQualityDefaults(preferred) {
     const availableValues = new Set(
       availableOptions.map((option) => option.value),
     );
+    const choiceValues = new Set(choices.map((option) => option.value));
     const requested = normalizeAudioQuality(
       preferredDefaults[source] ||
         currentDefaults[source] ||
         webSettings.defaultAudioQuality ||
         DEFAULT_AUDIO_QUALITY,
     );
-    const selectedValue = availableValues.has(requested)
+    // 用户选过的档位只要还在档位表里就保留，不因为一次探测失败被改掉。
+    const selectedValue = choiceValues.has(requested)
       ? requested
       : availableValues.has(DEFAULT_AUDIO_QUALITY)
         ? DEFAULT_AUDIO_QUALITY
@@ -499,10 +501,10 @@ function populateAudioQualityDefaults(preferred) {
       const available = availableValues.has(option.value);
       const choice = document.createElement("label");
       choice.className = "audio-quality-choice";
-      choice.classList.toggle("is-disabled", !available);
+      choice.classList.toggle("is-unverified", !available);
       choice.title = available
         ? audioQualityOptionText(option)
-        : `${audioQualityOptionText(option)}（当前 Cookie 不可用）`;
+        : `${audioQualityOptionText(option)}（当前 Cookie 未探测到，仍可尝试；不可用时会自动回退）`;
 
       const input = document.createElement("input");
       input.type = "radio";
@@ -510,8 +512,8 @@ function populateAudioQualityDefaults(preferred) {
       input.value = option.value;
       input.dataset.audioQualitySource = source;
       input.dataset.audioQualityValue = option.value;
-      input.checked = available && option.value === selectedValue;
-      input.disabled = !available;
+      input.checked = option.value === selectedValue;
+      input.disabled = false;
 
       const text = document.createElement("span");
       text.textContent = audioQualityOptionText(option);
@@ -535,9 +537,19 @@ function populateAudioQualityDefaults(preferred) {
     );
     hint.textContent = warnings.length
       ? `部分平台暂时无法刷新：${warnings.join("；")}`
-      : "全部音质档位始终显示；灰色档位表示当前 Cookie 不可用。单曲缺少所选档位时会自动向下回退到可用档位。";
+      : "全部音质档位始终显示；虚线档位表示当前 Cookie 未探测到，仍可选择。单曲缺少所选档位时会自动向下回退到可用档位。";
   }
   return result;
+}
+
+// 档位越高排名越大，用于「默认音质只升不降」的判断。
+function audioQualityRank(value) {
+  const quality = canonicalAudioQuality(value);
+  if (!quality) return -1;
+  const index = DEFAULT_AUDIO_QUALITY_OPTIONS.findIndex(
+    (option) => option.value === quality,
+  );
+  return index < 0 ? -1 : DEFAULT_AUDIO_QUALITY_OPTIONS.length - index;
 }
 
 function applyHighestAvailableAudioQualityDefaults(preferred, sources) {
@@ -549,7 +561,15 @@ function applyHighestAvailableAudioQualityDefaults(preferred, sources) {
     const highest = canonicalAudioQuality(
       audioQualityOptions[source]?.[0]?.value,
     );
-    if (source && highest) result[source] = highest;
+    if (!source || !highest) continue;
+    const current = normalizeAudioQuality(
+      result[source] || webSettings.defaultAudioQuality,
+    );
+    // 只升不降：探测结果可能低于用户已选档位（例如网易云匿名探测拿不到 320），
+    // 这种情况保留用户选择；该档位真的不可用时，下载会走既有回退逻辑。
+    if (audioQualityRank(highest) > audioQualityRank(current)) {
+      result[source] = highest;
+    }
   }
   return result;
 }
@@ -5185,6 +5205,7 @@ async function saveCookies() {
     data[input.id.replace("cookie-", "")] = input.value;
   });
   const changedCookieSources = changedCookieAudioQualitySources(data);
+  let upgradedSourceLabels = [];
 
   setSystemConfigLoading(true, "正在探测可用音质...");
   try {
@@ -5210,6 +5231,9 @@ async function saveCookies() {
         throw new Error(qualityPayload?.error || "读取可用音质失败");
       }
       applyAudioQualityRuntimeOptions(qualityPayload);
+      const defaultsBeforeUpgrade = normalizeAudioQualityDefaults(
+        nextSettings.audioQualityDefaults,
+      );
       nextSettings.audioQualityDefaults =
         applyHighestAvailableAudioQualityDefaults(
           nextSettings.audioQualityDefaults,
@@ -5218,6 +5242,15 @@ async function saveCookies() {
       nextSettings.audioQualityDefaults = populateAudioQualityDefaults(
         nextSettings.audioQualityDefaults,
       );
+      const defaultsAfterUpgrade = normalizeAudioQualityDefaults(
+        nextSettings.audioQualityDefaults,
+      );
+      upgradedSourceLabels = changedCookieSources
+        .filter(
+          (source) =>
+            defaultsBeforeUpgrade[source] !== defaultsAfterUpgrade[source],
+        )
+        .map((source) => AUDIO_QUALITY_SOURCE_LABELS[source] || source);
       nextSettings = normalizeWebSettings(nextSettings);
 
       const settingsResponse = await fetch(API_ROOT + "/settings", {
@@ -5249,17 +5282,10 @@ async function saveCookies() {
       await refreshCurrentPageContent({ scroll: false });
     }
     syncSavedCookieBaselines(data);
-    const upgradedSourceLabels = changedCookieSources
-      .filter(
-        (source) =>
-          Object.prototype.hasOwnProperty.call(audioQualityOptions, source) &&
-          audioQualityOptions[source]?.length,
-      )
-      .map((source) => AUDIO_QUALITY_SOURCE_LABELS[source] || source);
     showToast(
       "设置已保存",
       upgradedSourceLabels.length
-        ? `已将 ${upgradedSourceLabels.join("、")} 的默认音质切换为当前可用最高档位。`
+        ? `已把 ${upgradedSourceLabels.join("、")} 的默认音质上调到当前可用最高档位。`
         : "Cookie 与设置已保存。",
       "success",
       5000,

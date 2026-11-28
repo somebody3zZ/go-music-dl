@@ -1574,6 +1574,12 @@ body.batch-mode .song-card { padding-left: 10px; }
     box-shadow: none;
 }
 
+/* 探测不到但允许尝试的档位：虚线框，仍可点选。 */
+.audio-quality-choice.is-unverified span {
+    border-style: dashed;
+    color: var(--text-sub);
+}
+
 .audio-quality-source-empty {
     grid-column: 2;
     color: var(--text-sub);

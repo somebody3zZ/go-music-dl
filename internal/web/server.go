@@ -43,6 +43,13 @@ type importCollectionMeta struct {
 	HoverText   string
 }
 
+// serveEmbeddedAsset 返回内嵌的静态文件，并要求浏览器每次协商缓存，
+// 避免重新编译后仍使用旧的 app.js / style.css。
+func serveEmbeddedAsset(c *gin.Context, name string) {
+	c.Header("Cache-Control", "no-cache")
+	c.FileFromFS(name, http.FS(templateFS))
+}
+
 // effectivePageSize 统一分页口径：设置里的 WebPageSize 为默认值，
 // URL 的 page_size 可覆盖，上限 500。
 func effectivePageSize(c *gin.Context) int {
@@ -559,10 +566,11 @@ func StartWithOptions(port string, opts StartOptions) {
 		})
 	})
 
-	// Static assets embedded at build time.
-	api.GET("/icon.png", func(c *gin.Context) { c.FileFromFS("templates/static/images/icon.png", http.FS(templateFS)) })
-	api.GET("/style.css", func(c *gin.Context) { c.FileFromFS("templates/static/css/style.css", http.FS(templateFS)) })
-	api.GET("/app.js", func(c *gin.Context) { c.FileFromFS("templates/static/js/app.js", http.FS(templateFS)) })
+	// Static assets embedded at build time. 前端资源没有内容指纹，浏览器缓存
+	// 会导致重新编译后仍用旧文件，所以要求每次协商缓存。
+	api.GET("/icon.png", func(c *gin.Context) { serveEmbeddedAsset(c, "templates/static/images/icon.png") })
+	api.GET("/style.css", func(c *gin.Context) { serveEmbeddedAsset(c, "templates/static/css/style.css") })
+	api.GET("/app.js", func(c *gin.Context) { serveEmbeddedAsset(c, "templates/static/js/app.js") })
 	vendorAssets, err := embeddedVendorFS()
 	if err != nil {
 		panic(fmt.Sprintf("load embedded vendor assets: %v", err))
