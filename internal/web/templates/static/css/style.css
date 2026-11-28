@@ -1602,6 +1602,18 @@ body.batch-mode .song-card { padding-left: 10px; }
     opacity: 1;
 }
 
+/* 选中未探测到的档位时的行内提示 */
+.audio-quality-warning {
+    grid-column: 2;
+    margin: 0;
+    color: #b45309;
+    font-size: 12px;
+    line-height: 1.45;
+}
+.audio-quality-warning[hidden] {
+    display: none;
+}
+
 .audio-quality-source-empty {
     grid-column: 2;
     color: var(--text-sub);
@@ -1616,7 +1628,8 @@ body.batch-mode .song-card { padding-left: 10px; }
     .audio-quality-source-label {
         padding-top: 0;
     }
-    .audio-quality-source-empty {
+    .audio-quality-source-empty,
+    .audio-quality-warning {
         grid-column: 1;
     }
     .audio-quality-choice span {
@@ -2487,6 +2500,9 @@ html[data-theme="dark"] .audio-quality-choice input:checked + span {
     border-color: var(--primary-deep);
     background-color: var(--primary-deep);
     color: #fff;
+}
+html[data-theme="dark"] .audio-quality-warning {
+    color: #fbbf24;
 }
 html[data-theme="dark"] .modal-header,
 html[data-theme="dark"] .settings-save-bar,

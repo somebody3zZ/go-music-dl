@@ -427,6 +427,25 @@ function orderedAudioQualitySources() {
   });
 }
 
+// 选中「未探测到」的档位时，在该源下方给一条提示；换回可用档位自动收起。
+function updateAudioQualityWarning(source) {
+  const warning = document.getElementById(
+    `setting-audio-quality-warning-${source}`,
+  );
+  if (!warning) return;
+  const group = document.getElementById(`setting-audio-quality-${source}`);
+  const checked = group?.querySelector('input[type="radio"]:checked');
+  const choice = checked?.closest(".audio-quality-choice");
+  if (!choice || !choice.classList.contains("is-unverified")) {
+    warning.hidden = true;
+    warning.textContent = "";
+    return;
+  }
+  const label = choice.querySelector("span")?.textContent?.trim() || checked.value;
+  warning.textContent = `「${label}」当前 Cookie 未探测到，仍会按该档位尝试；若不可用会自动向下回退。`;
+  warning.hidden = false;
+}
+
 function populateAudioQualityDefaults(preferred) {
   const container = document.getElementById("setting-audio-quality-sources");
   const preferredDefaults = normalizeAudioQualityDefaults(preferred);
@@ -514,6 +533,9 @@ function populateAudioQualityDefaults(preferred) {
       input.dataset.audioQualityValue = option.value;
       input.checked = option.value === selectedValue;
       input.disabled = false;
+      input.addEventListener("change", () => {
+        updateAudioQualityWarning(source);
+      });
 
       const text = document.createElement("span");
       text.textContent = audioQualityOptionText(option);
@@ -527,7 +549,14 @@ function populateAudioQualityDefaults(preferred) {
       empty.textContent = "未探测到可用音质，仍可尝试下载";
       row.appendChild(empty);
     }
+    const warning = document.createElement("p");
+    warning.className = "audio-quality-warning";
+    warning.id = `setting-audio-quality-warning-${source}`;
+    warning.setAttribute("aria-live", "polite");
+    warning.hidden = true;
+    row.appendChild(warning);
     container.appendChild(row);
+    updateAudioQualityWarning(source);
   }
   const hint = document.getElementById("setting-default-audio-quality-hint");
   if (hint) {

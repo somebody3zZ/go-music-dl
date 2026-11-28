@@ -60,6 +60,9 @@ func TestAudioQualityDefaultsOnlyUpgradeAndStaySelectable(t *testing.T) {
 		`choice.classList.toggle("is-unverified", !available);`,
 		`input.disabled = false;`,
 		`当前 Cookie 未探测到`,
+		`function updateAudioQualityWarning(source)`,
+		`仍会按该档位尝试；若不可用会自动向下回退`,
+		`input.addEventListener("change", () => {`,
 	} {
 		if !strings.Contains(js, want) {
 			t.Fatalf("app.js missing quality-upgrade token %q", want)
@@ -80,6 +83,8 @@ func TestAudioQualityDefaultsOnlyUpgradeAndStaySelectable(t *testing.T) {
 		`.audio-quality-choice.is-unverified input:checked + span {`,
 		`content: "✓";`,
 		`background: var(--primary-deep);`,
+		`.audio-quality-warning {`,
+		`html[data-theme="dark"] .audio-quality-warning {`,
 	} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("style.css missing quality selection style %q", want)
