@@ -1552,10 +1552,17 @@ body.batch-mode .song-card { padding-left: 10px; }
 }
 
 .audio-quality-choice input:checked + span {
-    border-color: var(--primary-color);
-    background: var(--primary-color);
+    border-style: solid;
+    border-color: var(--primary-deep);
+    background: var(--primary-deep);
     color: #fff;
-    box-shadow: 0 5px 14px rgba(var(--primary-rgb), 0.22);
+    box-shadow: 0 5px 14px rgba(var(--primary-deep-rgb), 0.28);
+}
+
+.audio-quality-choice input:checked + span::before {
+    content: "✓";
+    margin-right: 5px;
+    font-weight: 900;
 }
 
 .audio-quality-choice:active:not(.is-disabled) span {
@@ -1574,10 +1581,25 @@ body.batch-mode .song-card { padding-left: 10px; }
     box-shadow: none;
 }
 
-/* 探测不到但允许尝试的档位：虚线框，仍可点选。 */
+/* 探测不到但允许尝试的档位：虚线框、整体压暗，仍可点选。 */
 .audio-quality-choice.is-unverified span {
     border-style: dashed;
     color: var(--text-sub);
+    opacity: 0.72;
+}
+
+.audio-quality-choice.is-unverified:hover span {
+    border-color: var(--primary-border);
+    color: var(--primary-deep);
+    opacity: 1;
+}
+
+/* 选中态优先：虚线档位被选中时恢复实线、满对比，并保留勾号。 */
+.audio-quality-choice.is-unverified input:checked + span {
+    border-style: solid;
+    border-color: var(--primary-deep);
+    color: #fff;
+    opacity: 1;
 }
 
 .audio-quality-source-empty {

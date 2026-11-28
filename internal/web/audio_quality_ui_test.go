@@ -75,7 +75,14 @@ func TestAudioQualityDefaultsOnlyUpgradeAndStaySelectable(t *testing.T) {
 	}
 
 	css := readEmbeddedTemplate(t, "templates/static/css/style.css")
-	if !strings.Contains(css, `.audio-quality-choice.is-unverified span {`) {
-		t.Fatal("style.css missing unverified quality choice style")
+	for _, want := range []string{
+		`.audio-quality-choice.is-unverified span {`,
+		`.audio-quality-choice.is-unverified input:checked + span {`,
+		`content: "✓";`,
+		`background: var(--primary-deep);`,
+	} {
+		if !strings.Contains(css, want) {
+			t.Fatalf("style.css missing quality selection style %q", want)
+		}
 	}
 }

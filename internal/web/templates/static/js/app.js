@@ -524,7 +524,7 @@ function populateAudioQualityDefaults(preferred) {
     if (!availableOptions.length) {
       const empty = document.createElement("span");
       empty.className = "audio-quality-source-empty";
-      empty.textContent = "当前 Cookie 无可下载音质";
+      empty.textContent = "未探测到可用音质，仍可尝试下载";
       row.appendChild(empty);
     }
     container.appendChild(row);
