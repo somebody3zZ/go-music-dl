@@ -2357,6 +2357,11 @@ html[data-theme="dark"] {
     --card-bg: #111827;
     --text-main: #e5edf7;
     --text-sub: #94a3b8;
+    /* 音质档位等控件用的通用表面色；不补的话会回退成白色，变成白底浅字 */
+    --surface: #0f172a;
+    --surface-muted: rgba(148, 163, 184, 0.08);
+    --border-color: #334155;
+    --border-soft: #253247;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
     --shadow-active: 0 10px 28px rgba(var(--primary-rgb), 0.22);
 }
@@ -2469,6 +2474,19 @@ html[data-theme="dark"] .source-checkbox:checked + .source-card .source-name {
 }
 html[data-theme="dark"] .source-checkbox:checked + .source-card .source-desc {
     color: rgba(229, 237, 247, 0.72);
+}
+
+/* 深色模式：音质档位的悬停与选中态（选中必须压过悬停/虚线） */
+html[data-theme="dark"] .audio-quality-choice:hover span {
+    border-color: var(--primary-light);
+    background-color: rgba(var(--primary-rgb), 0.16);
+    color: var(--primary-light);
+}
+html[data-theme="dark"] .audio-quality-choice input:checked + span {
+    border-style: solid;
+    border-color: var(--primary-deep);
+    background-color: var(--primary-deep);
+    color: #fff;
 }
 html[data-theme="dark"] .modal-header,
 html[data-theme="dark"] .settings-save-bar,
