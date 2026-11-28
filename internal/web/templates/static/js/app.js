@@ -171,7 +171,9 @@ function normalizeWebSettings(raw) {
     next.webdavDir = raw.webdavDir.trim().replace(/^\/+|\/+$/g, "");
   }
   if (Number.isInteger(raw.webPageSize) && raw.webPageSize > 0) {
-    next.webPageSize = Math.min(raw.webPageSize, 500);
+    // 只保留 20 / 30 / 50 三档，旧配置就近取整。
+    next.webPageSize =
+      raw.webPageSize >= 50 ? 50 : raw.webPageSize >= 30 ? 30 : 20;
   }
   if (Number.isInteger(raw.cliPageSize) && raw.cliPageSize > 0) {
     next.cliPageSize = Math.min(raw.cliPageSize, 200);

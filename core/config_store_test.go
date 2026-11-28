@@ -186,7 +186,7 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 		WebDAVUsername:           "test",
 		WebDAVPassword:           "123456",
 		WebDAVDir:                "music",
-		WebPageSize:              100,
+		WebPageSize:              DefaultWebPageSize,
 		CliPageSize:              120,
 		DownloadConcurrency:      5,
 		DownloadTipDuration:      15,

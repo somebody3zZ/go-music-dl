@@ -51,7 +51,7 @@ func serveEmbeddedAsset(c *gin.Context, name string) {
 }
 
 // effectivePageSize 统一分页口径：设置里的 WebPageSize 为默认值，
-// URL 的 page_size 可覆盖，上限 500。
+// URL 的 page_size 可覆盖；Web 端只支持 20/30/50，超过 50 按 50 处理。
 func effectivePageSize(c *gin.Context) int {
 	settings := core.GetWebSettings()
 	pageSize := settings.WebPageSize
@@ -63,8 +63,8 @@ func effectivePageSize(c *gin.Context) int {
 			pageSize = n
 		}
 	}
-	if pageSize > 500 {
-		pageSize = 500
+	if pageSize > 50 {
+		pageSize = 50
 	}
 	return pageSize
 }

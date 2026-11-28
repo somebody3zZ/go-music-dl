@@ -230,6 +230,10 @@ func normalizeWebSettings(settings WebSettings) WebSettings {
 	if settings.WebPageSize <= 0 {
 		settings.WebPageSize = DefaultWebPageSize
 	}
+	// Web 只提供 20 / 30 / 50 三档，旧配置里的更大值统一收敛到 50。
+	if settings.WebPageSize > DefaultWebPageSize {
+		settings.WebPageSize = DefaultWebPageSize
+	}
 	if settings.CliPageSize <= 0 {
 		settings.CliPageSize = DefaultCLIPageSize
 	}
