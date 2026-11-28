@@ -2442,6 +2442,34 @@ html[data-theme="dark"] :is(
     background-color: #0f172a;
     color: #e5edf7;
 }
+
+/* 深色模式：搜索框聚焦时保持深底浅字，避免出现白底灰字 */
+html[data-theme="dark"] input[type="text"]:focus,
+html[data-theme="dark"] input[type="password"]:focus {
+    background-color: #0f172a;
+    color: var(--text-main);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(var(--primary-rgb), 0.18);
+}
+
+/* 深色模式：搜索源卡片文字与选中态 */
+html[data-theme="dark"] .source-name {
+    color: var(--text-main);
+}
+html[data-theme="dark"] .source-desc {
+    color: var(--text-sub);
+}
+html[data-theme="dark"] .source-checkbox:checked + .source-card {
+    background-color: rgba(var(--primary-rgb), 0.22) !important;
+    border-color: var(--primary-light) !important;
+    box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.32);
+}
+html[data-theme="dark"] .source-checkbox:checked + .source-card .source-name {
+    color: var(--primary-light);
+}
+html[data-theme="dark"] .source-checkbox:checked + .source-card .source-desc {
+    color: rgba(229, 237, 247, 0.72);
+}
 html[data-theme="dark"] .modal-header,
 html[data-theme="dark"] .settings-save-bar,
 html[data-theme="dark"] .queue-tabs,
