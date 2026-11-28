@@ -19,7 +19,6 @@ type DownloadedSong struct {
 	Filename    string
 	SavedPath   string
 	Lyric       string
-	LyricPath   string
 	Warning     string
 	Skipped     bool // 因已存在而跳过下载
 }
@@ -120,36 +119,24 @@ func SaveSongToFile(song *model.Song, outDir string, withCover bool, withLyrics 
 }
 
 func SaveSongToFileWithTemplate(song *model.Song, outDir string, withCover bool, withLyrics bool, filenameTemplate string) (*DownloadedSong, error) {
-	settings := GetWebSettings()
-	return saveSongToFileWithTemplate(song, outDir, withCover, withLyrics, filenameTemplate, settings.DownloadLyricsToLocal)
+	return saveSongToFileWithTemplate(song, outDir, withCover, withLyrics, filenameTemplate)
 }
 
-// SaveSongToFileWithoutLyricsSidecar is for internal audio staging such as
-// video rendering. It never fetches or writes a sidecar LRC, even when the
-// download setting is enabled, and avoids leaving staging files behind.
-func SaveSongToFileWithoutLyricsSidecar(song *model.Song, outDir string, withCover bool, withLyrics bool, filenameTemplate string) (*DownloadedSong, error) {
-	return saveSongToFileWithTemplate(song, outDir, withCover, withLyrics, filenameTemplate, false)
-}
-
-func saveSongToFileWithTemplate(song *model.Song, outDir string, withCover bool, withLyrics bool, filenameTemplate string, exportLyrics bool) (*DownloadedSong, error) {
+func saveSongToFileWithTemplate(song *model.Song, outDir string, withCover bool, withLyrics bool, filenameTemplate string) (*DownloadedSong, error) {
 	result, err := downloadSongDataWithTemplate(
 		song,
 		withCover,
-		withLyrics || exportLyrics,
+		withLyrics,
 		withLyrics,
 		filenameTemplate,
 	)
 	if err != nil {
 		return nil, err
 	}
-	return saveDownloadedSongToFileWithLyricSidecar(result, outDir, exportLyrics)
+	return saveDownloadedSongToFile(result, outDir)
 }
 
 func saveDownloadedSongToFile(result *DownloadedSong, outDir string) (*DownloadedSong, error) {
-	return saveDownloadedSongToFileWithLyricSidecar(result, outDir, GetWebSettings().DownloadLyricsToLocal)
-}
-
-func saveDownloadedSongToFileWithLyricSidecar(result *DownloadedSong, outDir string, exportLyrics bool) (*DownloadedSong, error) {
 	if result == nil {
 		return nil, errors.New("download result is nil")
 	}
@@ -194,7 +181,6 @@ func saveDownloadedSongToFileWithLyricSidecar(result *DownloadedSong, outDir str
 
 	result.Filename = fileName
 	result.SavedPath = filePath
-	saveDownloadedSongLyricSidecar(result, exportLyrics)
 	return result, nil
 }
 

@@ -1201,9 +1201,6 @@ func RegisterMusicRoutes(api *gin.RouterGroup) {
 			if result.Warning != "" {
 				payload["warning"] = result.Warning
 			}
-			if result.LyricPath != "" {
-				payload["lyric_path"] = result.LyricPath
-			}
 			if webdavError != "" {
 				payload["webdav_error"] = webdavError
 			}

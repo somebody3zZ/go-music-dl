@@ -89,9 +89,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	if defaults.DownloadToLocal {
 		t.Fatalf("default DownloadToLocal should be false")
 	}
-	if defaults.DownloadLyricsToLocal {
-		t.Fatalf("default DownloadLyricsToLocal should be false")
-	}
 	if defaults.DownloadDir != normalizeWebDownloadDir(DefaultWebDownloadDir) {
 		t.Fatalf("default DownloadDir mismatch: got %q want %q", defaults.DownloadDir, normalizeWebDownloadDir(DefaultWebDownloadDir))
 	}
@@ -153,7 +150,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	if err := SaveWebSettings(WebSettings{
 		EmbedDownload:            true,
 		DownloadToLocal:          true,
-		DownloadLyricsToLocal:    true,
 		DownloadDir:              "",
 		DownloadFilenameTemplate: "{artist} - {name}.{ext}",
 		WebDAVEnabled:            true,
@@ -183,7 +179,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	want := WebSettings{
 		EmbedDownload:            true,
 		DownloadToLocal:          true,
-		DownloadLyricsToLocal:    true,
 		DownloadDir:              normalizeWebDownloadDir(DefaultWebDownloadDir),
 		DownloadFilenameTemplate: "{artist} - {name}.{ext}",
 		WebDAVEnabled:            true,
@@ -226,9 +221,6 @@ func TestWebSettingsDefaultAndPersist(t *testing.T) {
 	}
 	if got.DownloadFilenameTemplate != DefaultDownloadFilenameTemplate {
 		t.Fatalf("custom save should fallback DownloadFilenameTemplate to default: got %q want %q", got.DownloadFilenameTemplate, DefaultDownloadFilenameTemplate)
-	}
-	if got.DownloadLyricsToLocal {
-		t.Fatalf("custom save should fallback DownloadLyricsToLocal to default false: %#v", got)
 	}
 	if got.WebPageSize != DefaultWebPageSize {
 		t.Fatalf("custom save should fallback WebPageSize to default: got %d want %d", got.WebPageSize, DefaultWebPageSize)
@@ -299,9 +291,6 @@ func TestWebSettingsLegacyPayloadUsesCurrentSwitchDefaults(t *testing.T) {
 	got := GetWebSettings()
 	if !got.AutoSwitchInvalidSources {
 		t.Fatalf("legacy settings should default AutoSwitchInvalidSources to true: %#v", got)
-	}
-	if got.DownloadLyricsToLocal {
-		t.Fatalf("legacy settings should default DownloadLyricsToLocal to false: %#v", got)
 	}
 	if got.ThemeMode != DefaultThemeMode || got.AccentColor != DefaultAccentColor {
 		t.Fatalf("legacy settings should receive appearance defaults: %#v", got)

@@ -434,7 +434,6 @@ func TestSettingsModalIncludesDownloadDirPresets(t *testing.T) {
 	html := string(content)
 	for _, want := range []string{
 		`id="setting-download-dir-preset"`,
-		`id="setting-download-lyrics-to-local"`,
 		`id="setting-download-filename-template"`,
 		`id="setting-auto-switch-invalid-sources"`,
 		`onclick="openAboutAppModal()"`,
@@ -520,23 +519,28 @@ func TestSettingsModalOpensBeforeConfigRequestsFinish(t *testing.T) {
 	}
 }
 
-func TestDownloadLyricsToLocalSettingIsWired(t *testing.T) {
-	content, err := templateFS.ReadFile("templates/static/js/app.js")
+// 同名 LRC 边车与“歌词按钮直接存本地”功能已移除，避免又被加回来。
+func TestDownloadLyricsToLocalSidecarIsRemoved(t *testing.T) {
+	modal, err := templateFS.ReadFile("templates/partials/modals.html")
+	if err != nil {
+		t.Fatalf("ReadFile(modals.html): %v", err)
+	}
+	if strings.Contains(string(modal), "setting-download-lyrics-to-local") {
+		t.Fatal("settings modal should no longer offer the local LRC sidecar option")
+	}
+
+	jsContent, err := templateFS.ReadFile("templates/static/js/app.js")
 	if err != nil {
 		t.Fatalf("ReadFile(app.js): %v", err)
 	}
-	js := string(content)
-	for _, want := range []string{
-		`downloadLyricsToLocal: false`,
-		`typeof raw.downloadLyricsToLocal === "boolean"`,
-		`setting-download-lyrics-to-local`,
-		`downloadLyricsToggle.checked = webSettings.downloadLyricsToLocal`,
-		`downloadLyricsToLocal: !!document.getElementById(`,
-		`async function handleLyricLocalSave(link)`,
-		`!link || !webSettings.downloadLyricsToLocal`,
+	js := string(jsContent)
+	for _, unwanted := range []string{
+		"downloadLyricsToLocal",
+		"handleLyricLocalSave",
+		"withSaveLocalParam",
 	} {
-		if !strings.Contains(js, want) {
-			t.Fatalf("app.js missing download lyric setting token %q", want)
+		if strings.Contains(js, unwanted) {
+			t.Fatalf("app.js still references removed lyric sidecar token %q", unwanted)
 		}
 	}
 }

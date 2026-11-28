@@ -1,10 +1,6 @@
 package core
 
 import (
-	"bytes"
-	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -51,62 +47,6 @@ func StandardLRCForExport(raw string) string {
 		return ""
 	}
 	return strings.Join(lines, "\r\n") + "\r\n"
-}
-
-func saveDownloadedSongLyricSidecar(result *DownloadedSong, exportLyrics bool) {
-	if !exportLyrics || result == nil || strings.TrimSpace(result.SavedPath) == "" || strings.TrimSpace(result.Lyric) == "" {
-		return
-	}
-
-	lrc := StandardLRCForExport(result.Lyric)
-	if lrc == "" {
-		return
-	}
-	lrcPath := strings.TrimSuffix(result.SavedPath, filepath.Ext(result.SavedPath)) + ".lrc"
-	result.LyricPath = lrcPath
-
-	existing, err := os.ReadFile(lrcPath)
-	if err == nil {
-		if !bytes.Equal(existing, []byte(lrc)) {
-			result.Warning = appendDownloadWarning(result.Warning, "lyrics file already exists; kept existing file")
-		}
-		return
-	}
-	if !os.IsNotExist(err) {
-		result.LyricPath = ""
-		result.Warning = appendDownloadWarning(result.Warning, fmt.Sprintf("lyrics file check failed: %v", err))
-		return
-	}
-	if err := writeNewFile(lrcPath, []byte(lrc), 0644); err != nil {
-		result.LyricPath = ""
-		result.Warning = appendDownloadWarning(result.Warning, fmt.Sprintf("lyrics file write failed: %v", err))
-	}
-}
-
-func writeNewFile(path string, data []byte, perm os.FileMode) error {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
-	if err != nil {
-		return err
-	}
-	keep := false
-	defer func() {
-		_ = file.Close()
-		if !keep {
-			_ = os.Remove(path)
-		}
-	}()
-
-	if _, err := file.Write(data); err != nil {
-		return err
-	}
-	if err := file.Sync(); err != nil {
-		return err
-	}
-	if err := file.Close(); err != nil {
-		return err
-	}
-	keep = true
-	return nil
 }
 
 func appendDownloadWarning(current, next string) string {
