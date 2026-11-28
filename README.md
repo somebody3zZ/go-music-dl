@@ -51,8 +51,13 @@ build-portable.cmd
 
 ### 桌面端（Windows）
 
-- Windows：从 Releases 下载 `music-dl-desktop-rust` 或 `music-dl-desktop-go` 对应平台包，解压后直接运行。
-- 单文件便携版：在仓库根目录执行 `build-portable.cmd`，产物为 `dist\music-dl.exe`。
+本 fork **不发布桌面安装包**，桌面端属于上游组件，未在本 fork 验证。日常使用建议直接构建单文件便携版：
+
+```bat
+build-portable.cmd
+```
+
+产物为 `dist\music-dl.exe`，双击即启动 Web 界面并自动打开浏览器。
 
 ### Web / TUI
 
@@ -134,7 +139,7 @@ QQ 下载需要有效 Cookie。
 
 歌曲下载走流式保存，支持 `Range` 断点续传。设置页可按需开启：
 
-* 下载时内嵌封面和歌词，依赖 `ffmpeg`；缺失时自动跳过，不影响原始音频下载。
+* 下载时内嵌封面和歌词：mp3 由程序自身写 ID3（不需要 ffmpeg）；flac / m4a / wma 由 ffmpeg 写入，ffmpeg 缺失时自动跳过，不影响原始音频下载。
 * 歌词按钮可直接下载 `.lrc` 文件。
 * 下载时同步到 WebDAV，可填写地址、账号、密码和远端目录。若同步失败，下载管理中的任务会显示“下载完成，有警告”，并展示 WebDAV 错误原因；本地音频仍可通过“打开文件目录”访问。
 
@@ -291,7 +296,7 @@ go build
 ```
 
 **Q: 桌面应用支持哪些平台？**
-目前支持 Windows (x64/x86/arm64)、macOS (x64/arm64)、Linux (x64)。
+本 fork 只维护 Windows；桌面端属于上游组件（Rust + Go 两种），未在本 fork 验证，也不提供预编译包。日常使用请用 `build-portable.cmd` 生成单文件便携版。
 
 ### 通用问题
 
@@ -311,7 +316,7 @@ Web 右上角“设置”里可添加平台 Cookie。网易云音乐和 QQ 音�
 Web 首页歌单入口旁提供“歌单分类”和“我的歌单”。歌单分类可直接浏览网易云和 QQ 音乐的官方分类；我的歌单需要先配置对应平台 Cookie，目前支持网易云音乐和 QQ 音乐。
 
 **Q: 开启“内嵌元数据”后没生效？**
-先确认系统已安装 FFmpeg 且 `ffmpeg -version` 可执行；若不可用，程序会降级为原始音频下载（不内嵌封面/歌词）。
+mp3 由程序自身写 ID3，不需要 ffmpeg。flac / m4a / wma 才依赖 ffmpeg：先确认 `ffmpeg -version` 可执行；若不可用，这几类格式会降级为原始音频下载（不内嵌封面/歌词），mp3 不受影响。
 
 **Q: 桌面版的数据保存在哪里？**
 `desktop_go` 会忽略启动时的工作目录，统一使用系统用户配置目录下的 `music-dl`：设置数据库为 `music-dl/data/settings.db`，Cookie 和默认下载目录也在该数据目录中。macOS 从 Finder 双击启动、Windows 从安装目录启动时都不会再尝试写入只读的当前目录。

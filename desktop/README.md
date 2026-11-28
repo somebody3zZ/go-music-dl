@@ -1,5 +1,7 @@
 # Go Music DL Desktop
 
+> 本文件描述上游 Windows 桌面组件（Rust）。本 fork 已移除播放器、macOS/Linux 桌面端与打包流程，Windows 桌面端也未在本 fork 验证；日常使用请执行 `build-portable.cmd` 生成单文件便携版。
+
 ## Windows taskbar thumbnail toolbar
 
 The Windows build provides previous, play/pause, and next controls on the taskbar thumbnail toolbar. The buttons stay available while the window is minimized, follow the current playback state, and are disabled when the playlist has no tracks.
