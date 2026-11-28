@@ -2480,7 +2480,6 @@ html[data-theme="dark"] .source-desc {
 html[data-theme="dark"] .source-checkbox:checked + .source-card {
     background-color: rgba(var(--primary-rgb), 0.22) !important;
     border-color: var(--primary-light) !important;
-    box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.32);
 }
 html[data-theme="dark"] .source-checkbox:checked + .source-card .source-name {
     color: var(--primary-light);

@@ -26,4 +26,8 @@ func TestDarkModeSearchInputAndSourceSelection(t *testing.T) {
 			t.Fatalf("style.css missing dark-mode token %q", want)
 		}
 	}
+	// 选中态只保留底色 + 边框，不要再往外扩光晕。
+	if strings.Contains(css, `box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.32);`) {
+		t.Fatal("dark selected source card should not keep the outer glow ring")
+	}
 }
